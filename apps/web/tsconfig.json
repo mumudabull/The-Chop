@@ -1,0 +1,19 @@
+// File: apps/web/tsconfig.json
+// Purpose: TypeScript config for the Next.js front end; extends the shared strict Next.js preset.
+{
+  "extends": "@the-chop/tsconfig/nextjs.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "next.config.ts",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

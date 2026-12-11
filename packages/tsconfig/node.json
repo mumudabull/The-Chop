@@ -1,0 +1,13 @@
+// File: packages/tsconfig/node.json
+// Purpose: TypeScript preset for Node.js ESM services (chop-api). Emits JavaScript that Node 22 runs directly.
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    // TypeScript 6 no longer loads every @types package by default, so Node's globals are opted into explicitly.
+    "types": ["node"],
+    "sourceMap": true
+  }
+}

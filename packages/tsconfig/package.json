@@ -1,0 +1,11 @@
+{
+  "//": "File: packages/tsconfig/package.json. Purpose: publishes the shared strict TypeScript compiler presets that every workspace package extends.",
+  "name": "@the-chop/tsconfig",
+  "version": "0.1.0",
+  "private": true,
+  "files": [
+    "base.json",
+    "node.json",
+    "nextjs.json"
+  ]
+}

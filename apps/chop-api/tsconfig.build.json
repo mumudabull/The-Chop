@@ -1,0 +1,12 @@
+// File: apps/chop-api/tsconfig.build.json
+// Purpose: production build config for chop-api; compiles src/ to dist/ and leaves tests out of the output.
+{
+  "extends": "@the-chop/tsconfig/node.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmit": false
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}

@@ -1,0 +1,30 @@
+# File: .gitignore
+# Purpose: keeps dependencies, build output, local tooling state and secrets out of version control.
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Test output
+coverage/
+
+# Environment files. Only the documented .env.example templates are committed; real values never are.
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/

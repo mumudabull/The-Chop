@@ -1,0 +1,10 @@
+// File: apps/chop-api/tsconfig.json
+// Purpose: type-checking config for chop-api covering source, tests and tool configs (used by `tsc --noEmit` and ESLint).
+{
+  "extends": "@the-chop/tsconfig/node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "vitest.config.ts"]
+}

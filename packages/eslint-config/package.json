@@ -1,0 +1,21 @@
+{
+  "//": "File: packages/eslint-config/package.json. Purpose: publishes the shared ESLint flat-config presets (strict type-aware TypeScript, plus Next.js) used by every app.",
+  "name": "@the-chop/eslint-config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./base": "./base.js",
+    "./next": "./next.js"
+  },
+  "dependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "globals": "17.15.0",
+    "typescript-eslint": "8.75.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9.39.0",
+    "typescript": ">=6.0.0 <6.1.0"
+  }
+}

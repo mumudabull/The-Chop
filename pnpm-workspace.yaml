@@ -1,0 +1,13 @@
+# File: pnpm-workspace.yaml
+# Purpose: declares the packages that make up The Chop monorepo and the pnpm install policy.
+
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# pnpm 10 blocks dependency install scripts unless they are allow-listed here.
+# These are the only packages in the tree that need a postinstall step to fetch native binaries.
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - unrs-resolver

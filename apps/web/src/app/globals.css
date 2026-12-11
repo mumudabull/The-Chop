@@ -1,0 +1,58 @@
+/*
+ * File: apps/web/src/app/globals.css
+ * Purpose: Tailwind CSS v4 entry point and The Chop design tokens (plan section 4.3: light, minimal,
+ * one slate-blue accent, low-saturation regime colours, Inter with tabular numerals).
+ */
+
+@import "tailwindcss";
+
+@theme {
+  /*
+   * Remove Tailwind's default palette entirely so only the tokens below exist. This enforces the design
+   * rules at build time: there is no purple, neon or other off-palette utility class to reach for.
+   */
+  --color-*: initial;
+
+  --color-white: #ffffff;
+
+  /* Neutrals */
+  --color-canvas: #fafaf9; /* page background, off-white */
+  --color-surface: #ffffff; /* cards, tables, panels */
+  --color-hairline: #e7e5e4; /* hairline borders and dividers */
+  --color-ink: #1c1917; /* primary text, near-black */
+  --color-ink-muted: #78716c; /* secondary text, stone grey */
+
+  /* Single interactive accent, muted slate blue */
+  --color-accent: #3b5b7a;
+
+  /* Regime colours: Snibbu (crab range), Mumu (up), Bobo (down), Dodo (shock day) */
+  --color-regime-snibbu: #c8a97e;
+  --color-regime-mumu: #4d7c5a;
+  --color-regime-bobo: #a0524d;
+  --color-regime-dodo: #57606a;
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  /* Tailwind v4 defaults borders to currentColor; the design calls for hairline borders everywhere. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-hairline);
+  }
+
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    /* Tabular numerals app-wide so prices, scores and sizes align in columns and do not jitter on update. */
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

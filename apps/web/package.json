@@ -1,0 +1,32 @@
+{
+  "//": "File: apps/web/package.json. Purpose: manifest for The Chop's Next.js App Router front end (Tailwind CSS, Inter, lucide-react).",
+  "name": "@the-chop/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.1",
+    "lucide-react": "1.90.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@the-chop/eslint-config": "workspace:*",
+    "@the-chop/tsconfig": "workspace:*",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3"
+  }
+}
