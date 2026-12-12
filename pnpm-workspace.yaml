@@ -11,3 +11,11 @@ onlyBuiltDependencies:
   - esbuild
   - sharp
   - unrs-resolver
+
+# openapi-typescript 7.13.0 (used only at dev time by packages/imperial-client to generate Imperial's API
+# types) declares a TypeScript ^5 peer. The repo pins TypeScript 6.0.3; generation was verified to work with
+# it (the generated output is type-checked in CI and compared against the committed file by a test), so this
+# single peer range is widened instead of turning strict peer checks off for the whole workspace.
+peerDependencyRules:
+  allowedVersions:
+    openapi-typescript>typescript: "6"

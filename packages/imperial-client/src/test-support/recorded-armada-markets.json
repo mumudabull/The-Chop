@@ -1,0 +1,192 @@
+{
+  "//": "File: packages/imperial-client/src/test-support/recorded-armada-markets.json. Purpose: test fixture; a verbatim excerpt (3 of 342 entries: ETH, BTC and the reduce-only 1000TOSHI) of a real GET https://api.imperial.trade/api/v1/armada/markets response recorded 2026-12-12T13:23:05Z. Used only by tests; never shipped to runtime.",
+  "recordedAt": "2026-12-12T13:23:05Z",
+  "source": "GET https://api.imperial.trade/api/v1/armada/markets",
+  "body": [
+    {
+      "liquidation": {
+        "maintenanceMarginBps": 31,
+        "reserveCapBps": 31,
+        "fee1e6": 100
+      },
+      "crossLiquidation": {
+        "maintenanceMarginBps": 31,
+        "reserveCapBps": 31,
+        "fee1e6": 100
+      },
+      "symbol": "ETH",
+      "marketId": 0,
+      "maxLeverage": 99.0,
+      "tierMaxLeverage": 100,
+      "marginTiers": [
+        {
+          "upToUsd": 25000.0,
+          "maxLeverage": 100,
+          "maintenanceBps": 31
+        },
+        {
+          "upToUsd": 250000.0,
+          "maxLeverage": 100,
+          "maintenanceBps": 34
+        },
+        {
+          "upToUsd": 1000000.0,
+          "maxLeverage": 100,
+          "maintenanceBps": 35
+        },
+        {
+          "upToUsd": 2500000.0,
+          "maxLeverage": 100,
+          "maintenanceBps": 37
+        },
+        {
+          "upToUsd": 5000000.0,
+          "maxLeverage": 100,
+          "maintenanceBps": 43
+        },
+        {
+          "upToUsd": 10000000.0,
+          "maxLeverage": 100,
+          "maintenanceBps": 50
+        },
+        {
+          "upToUsd": 25000000.0,
+          "maxLeverage": 100,
+          "maintenanceBps": 55
+        },
+        {
+          "upToUsd": 1000000000.0,
+          "maxLeverage": 3,
+          "maintenanceBps": 3000
+        }
+      ],
+      "crossMaxLeverage": 99.0,
+      "mmr": 0.0031,
+      "crossMmr": 0.0031,
+      "markPrice": 1467.26,
+      "indexPrice": 1467.82,
+      "lastTradePrice": 1467.28,
+      "dailyPriceChange": 3.752943589163349,
+      "dailyQuoteTokenVolume": 158679590.175886,
+      "volume24hUsd": 178357.471961,
+      "openInterest": 47.36001183588256,
+      "sizeDecimals": 4,
+      "priceDecimals": 2,
+      "minBaseAmount": 0.002,
+      "minQuoteAmount": 10.0,
+      "fundingRate1hPct": 0.0012,
+      "imperialFundingRate1hPct": 0.0011952,
+      "listedAt": 1737098461,
+      "reduceOnly": false,
+      "chartSeries": "mark"
+    },
+    {
+      "liquidation": {
+        "maintenanceMarginBps": 22,
+        "reserveCapBps": 22,
+        "fee1e6": 100
+      },
+      "crossLiquidation": {
+        "maintenanceMarginBps": 22,
+        "reserveCapBps": 22,
+        "fee1e6": 100
+      },
+      "symbol": "BTC",
+      "marketId": 1,
+      "maxLeverage": 232.46,
+      "tierMaxLeverage": 238,
+      "marginTiers": [
+        {
+          "upToUsd": 5000.0,
+          "maxLeverage": 238,
+          "maintenanceBps": 22
+        },
+        {
+          "upToUsd": 500000.0,
+          "maxLeverage": 232,
+          "maintenanceBps": 23
+        },
+        {
+          "upToUsd": 1000000.0,
+          "maxLeverage": 227,
+          "maintenanceBps": 24
+        },
+        {
+          "upToUsd": 2500000.0,
+          "maxLeverage": 217,
+          "maintenanceBps": 26
+        },
+        {
+          "upToUsd": 5000000.0,
+          "maxLeverage": 204,
+          "maintenanceBps": 29
+        },
+        {
+          "upToUsd": 10000000.0,
+          "maxLeverage": 188,
+          "maintenanceBps": 33
+        },
+        {
+          "upToUsd": 1000000000.0,
+          "maxLeverage": 3,
+          "maintenanceBps": 3000
+        }
+      ],
+      "crossMaxLeverage": 227.27,
+      "mmr": 0.0022,
+      "crossMmr": 0.0022,
+      "markPrice": 47792.6,
+      "indexPrice": 47804.2,
+      "lastTradePrice": 47794.0,
+      "dailyPriceChange": 4.57093471030982,
+      "dailyQuoteTokenVolume": 732317792.262775,
+      "volume24hUsd": 6902403.928001,
+      "openInterest": 7.180443070893468,
+      "sizeDecimals": 5,
+      "priceDecimals": 1,
+      "minBaseAmount": 7e-5,
+      "minQuoteAmount": 10.0,
+      "fundingRate1hPct": 0.0012,
+      "imperialFundingRate1hPct": 0.00119556,
+      "listedAt": 1737098461,
+      "reduceOnly": false,
+      "chartSeries": "mark"
+    },
+    {
+      "liquidation": {
+        "maintenanceMarginBps": 2000,
+        "reserveCapBps": 100,
+        "fee1e6": 100
+      },
+      "crossLiquidation": {
+        "maintenanceMarginBps": 2000,
+        "reserveCapBps": 100,
+        "fee1e6": 100
+      },
+      "symbol": "1000TOSHI",
+      "marketId": 81,
+      "maxLeverage": 3.0003000300030003,
+      "tierMaxLeverage": null,
+      "marginTiers": null,
+      "crossMaxLeverage": 3.0003000300030003,
+      "mmr": 0.2,
+      "crossMmr": 0.2,
+      "markPrice": 0.1188,
+      "indexPrice": 0.1188,
+      "lastTradePrice": 0.1188,
+      "dailyPriceChange": 0.0,
+      "dailyQuoteTokenVolume": 0.0,
+      "volume24hUsd": 0.0,
+      "openInterest": 0.0,
+      "sizeDecimals": 2,
+      "priceDecimals": 4,
+      "minBaseAmount": 1.0,
+      "minQuoteAmount": 10.0,
+      "fundingRate1hPct": null,
+      "imperialFundingRate1hPct": null,
+      "listedAt": 1758191608,
+      "reduceOnly": true,
+      "chartSeries": "mark"
+    }
+  ]
+}

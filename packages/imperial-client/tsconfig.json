@@ -1,0 +1,11 @@
+// File: packages/imperial-client/tsconfig.json
+// Purpose: type-checking config for @the-chop/imperial-client covering source, generated types, tests,
+// scripts and tool configs (used by `tsc --noEmit` and ESLint's type-aware rules).
+{
+  "extends": "@the-chop/tsconfig/node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "vitest.config.ts"]
+}

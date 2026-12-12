@@ -8,3 +8,8 @@ out/
 coverage/
 pnpm-lock.yaml
 next-env.d.ts
+
+# Generated from Imperial's OpenAPI spec by `pnpm --filter @the-chop/imperial-client gen:imperial`. Their exact
+# bytes are checked by a test against a fresh generation, so a formatter must not rewrite them.
+packages/imperial-client/openapi/imperial-openapi.json
+packages/imperial-client/src/generated/
