@@ -1,0 +1,15 @@
+// File: packages/imperial-client/tsconfig.build.json
+// Purpose: production build config; compiles src/ (including the generated Imperial types) to dist/ and leaves
+// tests, fixtures and developer scripts out of the output.
+{
+  "extends": "@the-chop/tsconfig/node.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": true
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts", "src/test-support/**"]
+}

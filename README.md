@@ -12,13 +12,14 @@ The CHOP Index describes how a market has moved. It is not a trade signal.
 
 ## Layout
 
-| Path                     | What it is                                                                       |
-| ------------------------ | -------------------------------------------------------------------------------- |
-| `apps/web`               | Next.js App Router front end (TypeScript, Tailwind CSS v4, Inter, lucide-react). |
-| `apps/chop-api`          | Fastify backend: will proxy Imperial market data and forward trading calls.      |
-| `packages/tsconfig`      | Shared strict TypeScript presets (`base`, `node`, `nextjs`).                     |
-| `packages/eslint-config` | Shared ESLint flat configs (strict type-aware TypeScript, plus Next.js rules).   |
-| `.github/workflows`      | CI: install, format check, typecheck, lint, test and build on every push and PR. |
+| Path                       | What it is                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| `apps/web`                 | Next.js App Router front end (TypeScript, Tailwind CSS v4, Inter, lucide-react).     |
+| `apps/chop-api`            | Fastify backend: will proxy Imperial market data and forward trading calls.          |
+| `packages/imperial-client` | Typed Imperial API client generated from the official OpenAPI spec (see its README). |
+| `packages/tsconfig`        | Shared strict TypeScript presets (`base`, `node`, `nextjs`).                         |
+| `packages/eslint-config`   | Shared ESLint flat configs (strict type-aware TypeScript, plus Next.js rules).       |
+| `.github/workflows`        | CI: install, format check, typecheck, lint, test and build on every push and PR.     |
 
 The browser talks only to chop-api, never to Imperial directly, so the builder code, caching and rate-limit
 handling stay in one place.
@@ -46,10 +47,16 @@ curl http://127.0.0.1:8787/health
 | `pnpm build`        | Builds chop-api to `apps/chop-api/dist` and the web app. |
 | `pnpm typecheck`    | `tsc --noEmit` in every package.                         |
 | `pnpm lint`         | ESLint with zero warnings allowed.                       |
-| `pnpm test`         | Vitest suites (chop-api).                                |
+| `pnpm test`         | Vitest suites (chop-api, imperial-client).               |
 | `pnpm format:check` | Prettier check (`pnpm format` rewrites files).           |
 
 To run chop-api in production mode after building: `pnpm --filter @the-chop/chop-api start`.
+
+Imperial client tooling (network access to api.imperial.trade required):
+
+- `pnpm --filter @the-chop/imperial-client gen:imperial` refreshes the committed OpenAPI snapshot and regenerates
+  the types.
+- `pnpm --filter @the-chop/imperial-client fetch:markets` prints Imperial's live market list.
 
 ## Rules that apply to every change
 
@@ -67,3 +74,5 @@ To run chop-api in production mode after building: `pnpm --filter @the-chop/chop
   `CHOP_API_ALLOWED_ORIGINS` (chop-api).
 - **[Open]** Imperial's CORS policy for third-party origins. The design assumes all calls go through chop-api.
 - **[Open]** Use of Imperial's name and logo. Only the plain execution statement in the footer for now.
+- **[Open]** Imperial spec gaps (builder fee preview, candles, revoke-all, idempotency keys) are listed in
+  `packages/imperial-client/README.md`.

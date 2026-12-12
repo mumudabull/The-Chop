@@ -1,0 +1,35 @@
+{
+  "//": "File: packages/imperial-client/package.json. Purpose: manifest for @the-chop/imperial-client, the only module in the repo that talks to Imperial's HTTP API (types generated from the official OpenAPI spec, plus a typed client with timeouts, retries, rate limiting and error mapping).",
+  "name": "@the-chop/imperial-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "gen:imperial": "tsx scripts/generate-imperial-types.ts",
+    "gen:imperial:offline": "tsx scripts/generate-imperial-types.ts --from-snapshot",
+    "fetch:markets": "tsx scripts/fetch-markets.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@the-chop/eslint-config": "workspace:*",
+    "@the-chop/tsconfig": "workspace:*",
+    "@types/node": "22.20.8",
+    "eslint": "9.39.5",
+    "openapi-typescript": "7.13.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
