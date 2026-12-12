@@ -173,6 +173,31 @@ export function redactSecrets(text: string, secrets: readonly string[]): string 
   return redacted;
 }
 
+/**
+ * Applies redactSecrets to every string inside a parsed JSON value (object keys included), returning a new value.
+ * Used on Imperial error bodies before any part of them is stored on an error.
+ */
+export function redactSecretsDeep(value: unknown, secrets: readonly string[]): unknown {
+  if (secrets.length === 0) {
+    return value;
+  }
+  if (typeof value === "string") {
+    return redactSecrets(value, secrets);
+  }
+  if (Array.isArray(value)) {
+    return value.map((item: unknown) => redactSecretsDeep(item, secrets));
+  }
+  if (isRecord(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        redactSecrets(key, secrets),
+        redactSecretsDeep(item, secrets),
+      ]),
+    );
+  }
+  return value;
+}
+
 /** Fields Imperial puts in error bodies. The spec documents them in prose only, so they are read defensively. */
 export interface ImperialErrorBodyFields {
   readonly message: string | null;

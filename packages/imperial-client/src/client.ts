@@ -15,6 +15,7 @@ import {
   ImperialApiError,
   readImperialErrorBody,
   redactSecrets,
+  redactSecretsDeep,
   type ImperialFailure,
   type ImperialFailureKind,
   type ImperialOperationReference,
@@ -490,11 +491,12 @@ export class ImperialClient {
     const { status } = response;
     const label = `${operation.method.toUpperCase()} ${operation.pathTemplate}`;
     const redact = (text: string): string => redactSecrets(text, secrets);
-    const redactNullable = (text: string | null): string | null =>
-      text === null ? null : redact(text);
 
     let parsedBody: unknown;
     let bodyIsJson = false;
+    // Everything read from an error body is attached to an ImperialApiError, which callers log. The body is
+    // scrubbed as a whole (every nested string, including errorDetails) so a JWT echoed anywhere in it cannot
+    // reach a log. Successful bodies are returned to the caller unchanged.
     if (bodyText.length > 0) {
       try {
         parsedBody = JSON.parse(bodyText);
@@ -524,8 +526,8 @@ export class ImperialClient {
       // Imperial answers order mutations (and /mobile/revoke) with HTTP 200 even when it rejects them; the
       // verdict is the body's `success` field (spec, "Responses and errors").
       if (operation.method !== "get" && isRecord(parsedBody) && parsedBody["success"] === false) {
-        const fields = readImperialErrorBody(parsedBody);
-        const imperialMessage = redactNullable(fields.message);
+        const fields = readImperialErrorBody(redactSecretsDeep(parsedBody, secrets));
+        const imperialMessage = fields.message;
         return fail({
           kind: "imperial_refusal",
           operation,
@@ -557,8 +559,8 @@ export class ImperialClient {
       return { outcome: "success", response: { status, data, headers: response.headers } };
     }
 
-    const fields = readImperialErrorBody(parsedBody);
-    const imperialMessage = redactNullable(fields.message);
+    const fields = readImperialErrorBody(redactSecretsDeep(parsedBody, secrets));
+    const imperialMessage = fields.message;
     const suffix = imperialMessage === null ? "" : ` (Imperial: ${imperialMessage})`;
     const retryAfterSeconds =
       parseRetryAfterSeconds(response.headers.get("retry-after"), this.now()) ??
@@ -671,6 +673,8 @@ export class ImperialClient {
     attemptsSoFar: number,
     signal: AbortSignal | undefined,
   ): Promise<void> {
+    const label = `${operation.method.toUpperCase()} ${operation.pathTemplate}`;
+    const scope = key === "unsigned" ? "unsigned" : "wallet";
     const reservation = this.rateLimiter.reserve(key);
     if (!reservation.granted) {
       throw new ImperialApiError({
@@ -679,21 +683,31 @@ export class ImperialClient {
         attempts: attemptsSoFar,
         source: "client",
         retryAfterSeconds: Math.ceil(reservation.retryAfterMilliseconds / 1000),
-        message: `${operation.method.toUpperCase()} ${operation.pathTemplate} not sent: client-side rate limit would need a ${reservation.retryAfterMilliseconds} ms wait`,
+        message: `${label} not sent: client-side rate limit would need a ${reservation.retryAfterMilliseconds} ms wait`,
       });
     }
-    if (reservation.waitMilliseconds === 0) {
-      return;
-    }
-    this.emit({
-      type: "rate_limit_wait",
-      operation,
-      scope: key === "unsigned" ? "unsigned" : "wallet",
-      waitMilliseconds: reservation.waitMilliseconds,
-    });
+
     try {
-      await this.pause(reservation.waitMilliseconds, signal, operation, attemptsSoFar);
+      let waitMilliseconds = reservation.waitMilliseconds;
+      // Loop because another request for the same key can receive an Imperial 429 while this one waits. The
+      // reserved token is kept; only the send is held back until the penalty window has passed.
+      while (waitMilliseconds > 0) {
+        this.emit({ type: "rate_limit_wait", operation, scope, waitMilliseconds });
+        await this.pause(waitMilliseconds, signal, operation, attemptsSoFar);
+        waitMilliseconds = this.rateLimiter.penaltyRemainingMilliseconds(key);
+        if (waitMilliseconds > this.rateLimiter.maxWaitMilliseconds) {
+          throw new ImperialApiError({
+            kind: "rate_limited",
+            operation,
+            attempts: attemptsSoFar,
+            source: "client",
+            retryAfterSeconds: Math.ceil(waitMilliseconds / 1000),
+            message: `${label} not sent: Imperial asked for a ${waitMilliseconds} ms pause on this key`,
+          });
+        }
+      }
     } catch (error: unknown) {
+      // The request was never sent, so its token goes back to the bucket.
       this.rateLimiter.release(key);
       throw error;
     }

@@ -81,6 +81,17 @@ describe("TokenBucketRateLimiter", () => {
     expect(limiter.reserve("wallet:a").granted).toBe(true);
   });
 
+  it("reports the time left on a penalty", () => {
+    const { limiter, advance } = createLimiter();
+
+    expect(limiter.penaltyRemainingMilliseconds("wallet:a")).toBe(0);
+    limiter.penalize("wallet:a", 1_000);
+    advance(400);
+    expect(limiter.penaltyRemainingMilliseconds("wallet:a")).toBe(600);
+    advance(600);
+    expect(limiter.penaltyRemainingMilliseconds("wallet:a")).toBe(0);
+  });
+
   it("returns a released token", () => {
     const { limiter } = createLimiter({ capacity: 1, refillTokensPerSecond: 1 });
 

@@ -106,6 +106,22 @@ export class TokenBucketRateLimiter {
     );
   }
 
+  /**
+   * Milliseconds until a 429 penalty on `key` ends (0 when none). A request that reserved its token before the
+   * penalty was applied checks this after its wait, so queued traffic also honors Imperial's Retry-After.
+   */
+  penaltyRemainingMilliseconds(key: string): number {
+    const bucket = this.buckets.get(key);
+    return bucket === undefined
+      ? 0
+      : Math.max(0, bucket.blockedUntilMilliseconds - this.nowMilliseconds());
+  }
+
+  /** The longest wait a reservation may be granted (TokenBucketOptions.maxWaitMilliseconds). */
+  get maxWaitMilliseconds(): number {
+    return this.options.maxWaitMilliseconds;
+  }
+
   get trackedKeyCount(): number {
     return this.buckets.size;
   }

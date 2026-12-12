@@ -7,6 +7,7 @@ import {
   isImperialApiError,
   readImperialErrorBody,
   redactSecrets,
+  redactSecretsDeep,
 } from "./errors.js";
 
 describe("readImperialErrorBody", () => {
@@ -62,6 +63,15 @@ describe("redactSecrets", () => {
 
   it("does not shred text over very short values", () => {
     expect(redactSecrets("a b c", ["a"])).toBe("a b c");
+  });
+});
+
+describe("redactSecretsDeep", () => {
+  it("scrubs nested strings and keys and leaves other values alone", () => {
+    const secret = "abcdefghijklmnop";
+    expect(
+      redactSecretsDeep({ a: [secret, 1, null, true], [secret]: { b: `x${secret}` } }, [secret]),
+    ).toEqual({ a: ["[redacted]", 1, null, true], "[redacted]": { b: "x[redacted]" } });
   });
 });
 

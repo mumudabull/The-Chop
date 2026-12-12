@@ -4,7 +4,7 @@
 // mapping for every failure kind, verbatim refusal messages, and that the JWT never appears in errors or events.
 
 import { inspect } from "node:util";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { ImperialClient, type ImperialClientEvent, type ImperialClientOptions } from "./client.js";
 import { ImperialApiError, type ImperialFailure } from "./errors.js";
 import type { components } from "./generated/imperial.js";
@@ -399,6 +399,69 @@ describe("ImperialClient rate limiting", () => {
     expect(requests).toHaveLength(1);
   });
 
+  it("holds a request already queued for a token when Imperial penalizes its key meanwhile", async () => {
+    // A sleep the test releases by hand, so two requests can overlap deterministically.
+    let current = 0;
+    const pendingSleeps: { milliseconds: number; release: () => void }[] = [];
+    const controlledSleep = (milliseconds: number): Promise<void> =>
+      new Promise((resolve) => {
+        pendingSleeps.push({
+          milliseconds,
+          release: () => {
+            current += milliseconds;
+            resolve();
+          },
+        });
+      });
+    let releaseOrderResponse: (response: Response) => void = () => undefined;
+    const sendTimes: number[] = [];
+    const scripted = createScriptedFetch([
+      () => {
+        sendTimes.push(current);
+        return new Promise<Response>((resolve) => {
+          releaseOrderResponse = resolve;
+        });
+      },
+      () => {
+        sendTimes.push(current);
+        return Promise.resolve(jsonResponse(200, { points: 0 }));
+      },
+    ]);
+    const client = new ImperialClient({
+      fetch: scripted.fetch,
+      now: () => current,
+      sleep: controlledSleep,
+      random: () => 0.5,
+      rateLimit: { capacity: 1, refillTokensPerSecond: 10, maxWaitMilliseconds: 5_000 },
+    });
+    const authorization = { jwt: TEST_JWT, wallet: TEST_WALLET };
+
+    // Request 1 takes the only token and is in flight; request 2 queues for the next token (100 ms).
+    const orderFailure = captureFailure(() =>
+      client.post("/api/v1/mobile/orders", { body: validOrderBody, authorization }),
+    );
+    const pointsRequest = client.get("/api/v1/mobile/points", { authorization });
+    await vi.waitFor(() => {
+      expect(pendingSleeps).toHaveLength(1);
+    });
+    expect(pendingSleeps[0]?.milliseconds).toBe(100);
+
+    // Imperial answers request 1 with 429 and a 1 s Retry-After while request 2 is still waiting.
+    releaseOrderResponse(jsonResponse(429, { error: "rate_limited" }, { "retry-after": "1" }));
+    await expect(orderFailure).resolves.toMatchObject({ kind: "rate_limited", source: "imperial" });
+
+    pendingSleeps[0]?.release();
+    // Request 2 must now wait out the rest of the penalty (900 ms) instead of sending at t=100 ms.
+    await vi.waitFor(() => {
+      expect(pendingSleeps).toHaveLength(2);
+    });
+    expect(pendingSleeps[1]?.milliseconds).toBe(900);
+    pendingSleeps[1]?.release();
+
+    await expect(pointsRequest).resolves.toMatchObject({ status: 200 });
+    expect(sendTimes).toEqual([0, 1000]);
+  });
+
   it("keeps separate budgets per wallet", async () => {
     const { client, requests } = buildClient(
       [
@@ -656,6 +719,46 @@ describe("ImperialClient JWT handling", () => {
       imperialMessage: "Token [redacted] is revoked",
     });
   });
+
+  it.each([
+    { description: "an HTTP 200 order refusal", status: 200, extra: { success: false } },
+    { description: "an HTTP 400 refusal", status: 400, extra: {} },
+  ])(
+    "redacts the JWT from structured refusal details in $description",
+    async ({ status, extra }) => {
+      const { client } = buildClient([
+        jsonResponse(status, {
+          ...extra,
+          error: "Refused",
+          errorCode: "UnknownTradeFailure",
+          errorDetails: { message: `bearer ${TEST_JWT}`, nested: [{ [TEST_JWT]: TEST_JWT }] },
+          makerOnly: false,
+          postOnlyRejected: false,
+          wouldCross: false,
+        }),
+      ]);
+
+      let thrown: unknown;
+      try {
+        await client.post("/api/v1/mobile/orders", {
+          body: validOrderBody,
+          authorization: { jwt: TEST_JWT, wallet: TEST_WALLET },
+        });
+      } catch (error: unknown) {
+        thrown = error;
+      }
+
+      expect(thrown).toBeInstanceOf(ImperialApiError);
+      expect(JSON.stringify(thrown)).not.toContain(TEST_JWT);
+      expect(inspect(thrown, { depth: 10 })).not.toContain(TEST_JWT);
+      expect(thrown).toMatchObject({
+        failure: {
+          kind: "imperial_refusal",
+          errorDetails: { message: "bearer [redacted]", nested: [{ "[redacted]": "[redacted]" }] },
+        },
+      });
+    },
+  );
 
   it("rejects an empty JWT before sending anything", async () => {
     const { client, requests } = buildClient([]);
