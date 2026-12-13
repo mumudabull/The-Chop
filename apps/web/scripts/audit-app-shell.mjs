@@ -6,7 +6,7 @@
 // /trade redirect and symbol handling, that the page never scrolls sideways, that axe finds no serious or
 // critical WCAG 2.2 AA issue, and that the console stays free of errors.
 //
-// Default mode starts `next dev` with NEXT_PUBLIC_CHOP_API_BASE_URL pointing at an address nothing listens
+// Default mode starts `next dev` with NEXT_PUBLIC_CHOP_API_URL pointing at an address nothing listens
 // on, and answers the browser's /health requests inside Playwright with a body in chop-api's exact shape,
 // so the audit needs neither chop-api nor Imperial. That canned body lives only in this script; nothing in
 // the app ships it. A second pass aborts those requests and checks the chip reports Offline.
@@ -311,7 +311,7 @@ async function main() {
       const auditPort = Number(process.env["CHOP_AUDIT_SHELL_PORT"] ?? "3108");
       baseUrl = `http://127.0.0.1:${String(auditPort)}`;
       developmentServer = startDevelopmentServer(auditPort, {
-        NEXT_PUBLIC_CHOP_API_BASE_URL: INTERCEPTED_CHOP_API_ORIGIN,
+        NEXT_PUBLIC_CHOP_API_URL: INTERCEPTED_CHOP_API_ORIGIN,
       });
       await waitForUrl(`${baseUrl}/`, developmentServer.readServerOutput);
     }

@@ -6,6 +6,6 @@
 declare namespace NodeJS {
   interface ProcessEnv {
     /** Browser-facing chop-api origin, for example https://api.thechop.fun. See apps/web/.env.example. */
-    readonly NEXT_PUBLIC_CHOP_API_BASE_URL?: string;
+    readonly NEXT_PUBLIC_CHOP_API_URL?: string;
   }
 }

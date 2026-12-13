@@ -12,7 +12,7 @@ const SERVER_READY_TIMEOUT_MS = 180_000;
 
 /**
  * Starts `next dev` on 127.0.0.1 in its own process group so the whole tree can be stopped afterwards.
- * Extra environment variables (for example NEXT_PUBLIC_CHOP_API_BASE_URL) are passed through.
+ * Extra environment variables (for example NEXT_PUBLIC_CHOP_API_URL) are passed through.
  */
 export function startDevelopmentServer(port, extraEnvironment = {}) {
   const serverProcess = spawn(

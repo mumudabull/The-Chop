@@ -27,7 +27,7 @@ function resolveBasePath(rawBasePath: string | undefined): string {
 }
 
 /**
- * Fails the build or dev server start when NEXT_PUBLIC_CHOP_API_BASE_URL is set but malformed. Leaving it
+ * Fails the build or dev server start when NEXT_PUBLIC_CHOP_API_URL is set but malformed. Leaving it
  * empty is allowed: the DataChip then says the data service is not set up instead of calling anything.
  * The value is inlined into browser bundles, so it is an origin only and never carries credentials.
  */
@@ -38,7 +38,7 @@ function validateChopApiBaseUrl(rawBaseUrl: string | undefined): void {
   }
   const problem = describeChopApiBaseUrlProblem(trimmedBaseUrl);
   if (problem !== null) {
-    throw new Error(`NEXT_PUBLIC_CHOP_API_BASE_URL ${problem}; got "${trimmedBaseUrl}"`);
+    throw new Error(`NEXT_PUBLIC_CHOP_API_URL ${problem}; got "${trimmedBaseUrl}"`);
   }
 }
 
@@ -63,7 +63,7 @@ const PRODUCTION_PAGE_EXTENSIONS = ["tsx", "ts"];
  */
 export default function createNextConfig(phase: string): NextConfig {
   const isDevelopmentServer = phase === PHASE_DEVELOPMENT_SERVER;
-  validateChopApiBaseUrl(process.env.NEXT_PUBLIC_CHOP_API_BASE_URL);
+  validateChopApiBaseUrl(process.env.NEXT_PUBLIC_CHOP_API_URL);
   return {
     basePath: resolveBasePath(process.env["CHOP_WEB_BASE_PATH"]),
     reactStrictMode: true,

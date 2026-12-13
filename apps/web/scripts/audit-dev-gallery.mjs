@@ -187,7 +187,7 @@ async function main() {
   }
   // No chop-api address: the shell's DataChip stays "not set up" and makes no requests during the audit.
   const { serverProcess, readServerOutput } = startDevelopmentServer(auditPort, {
-    NEXT_PUBLIC_CHOP_API_BASE_URL: "",
+    NEXT_PUBLIC_CHOP_API_URL: "",
   });
   const problems = [];
   let browser;

@@ -1,5 +1,5 @@
 // File: apps/web/src/lib/chop-api/chop-api-config.ts
-// Purpose: resolves the browser-facing chop-api origin from NEXT_PUBLIC_CHOP_API_BASE_URL. Next.js inlines
+// Purpose: resolves the browser-facing chop-api origin from NEXT_PUBLIC_CHOP_API_URL. Next.js inlines
 // NEXT_PUBLIC_ variables at build time, so the variable must be read with a literal property access. A
 // missing value is a supported state (the DataChip says the data service is not configured); a malformed
 // value is a configuration error and fails loudly in next.config.ts before any page is built.
@@ -39,5 +39,5 @@ export function parseChopApiBaseUrl(rawValue: string | undefined): string | null
 /** The chop-api origin the browser calls, or null when the deployment has not configured one. */
 export function getChopApiBaseUrl(): string | null {
   // Literal access so Next.js can inline the value into the client bundle.
-  return parseChopApiBaseUrl(process.env.NEXT_PUBLIC_CHOP_API_BASE_URL);
+  return parseChopApiBaseUrl(process.env.NEXT_PUBLIC_CHOP_API_URL);
 }
