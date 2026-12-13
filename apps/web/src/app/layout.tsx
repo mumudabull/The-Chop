@@ -1,12 +1,14 @@
 // File: apps/web/src/app/layout.tsx
-// Purpose: root App Router layout: global styles, self-hosted Inter font, page metadata and the AppShell
-// (top bar, footer, phone tab bar and the DataChip's health poller) around every route.
+// Purpose: root App Router layout: global styles, self-hosted Inter font, page metadata, the AuthProvider that
+// owns wallet sign-in for every page, and the AppShell (top bar, footer, phone tab bar and the DataChip's
+// health poller) around every route.
 
 import "@fontsource-variable/inter";
 import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { AuthProvider } from "@/components/auth/auth-provider";
 import { AppShell } from "@/components/shell/app-shell";
 
 export const metadata: Metadata = {
@@ -28,7 +30,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="en">
       <body>
-        <AppShell>{children}</AppShell>
+        <AuthProvider>
+          <AppShell>{children}</AppShell>
+        </AuthProvider>
       </body>
     </html>
   );

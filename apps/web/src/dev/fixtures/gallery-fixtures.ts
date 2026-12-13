@@ -194,3 +194,17 @@ export const FIXTURE_TRANSPARENCY_ROWS: readonly FixtureTransparencyRow[] = [
 /** Placeholder text shown where Imperial's verbatim refusal or builder error would appear. */
 export const FIXTURE_VERBATIM_ERROR_TEXT =
   "Fixture text standing in for Imperial's verbatim message. Real messages are shown byte for byte.";
+
+/**
+ * Wallet sign-in specimens (T4). The address is a made-up base58 string of the right length, not a real wallet,
+ * and the message only shows the layout of Imperial's sign-in text.
+ */
+export const FIXTURE_WALLET_ADDRESS = "Fx7c1RjQdKe3TnVbWmPq5sYh9LzA2uGk4oNiE8DwXrCt";
+export const FIXTURE_SIGN_IN_MESSAGE = `imperial:mobile-connect:${FIXTURE_WALLET_ADDRESS}:1797148800000`;
+export const FIXTURE_WALLET_OPTIONS = [
+  { id: "Phantom", name: "Phantom", iconDataUri: null },
+  { id: "Solflare", name: "Solflare", iconDataUri: null },
+  { id: "Backpack", name: "Backpack", iconDataUri: null },
+] as const;
+/** 1,250.50 USDC idle across profiles, in 6-decimal base units. */
+export const FIXTURE_IDLE_USDC_BASE_UNITS = 1_250_500_000;

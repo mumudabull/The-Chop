@@ -18,6 +18,7 @@
     "@fastify/cors": "11.4.3",
     "@fastify/rate-limit": "11.3.0",
     "@the-chop/imperial-client": "workspace:*",
+    "bs58": "6.0.0",
     "fastify": "5.12.9",
     "zod": "4.6.7"
   },

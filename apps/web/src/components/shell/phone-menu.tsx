@@ -3,19 +3,19 @@
 // File: apps/web/src/components/shell/phone-menu.tsx
 // Purpose: menu button and bottom sheet for layouts under 1024px wide (passdown 2.2: "Transparency lives in
 // the account/menu sheet" on phones). Lists the destinations that are not bottom tabs and holds the account
-// slot that wallet sign-in (T4) fills. Built on the U0 BottomSheet, so focus is trapped while open, Escape
+// control from wallet sign-in (T4). Built on the U0 BottomSheet, so focus is trapped while open, Escape
 // closes it and focus returns to the menu button. Following a link closes the sheet.
 
 import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { AccountControl } from "@/components/auth/account-control";
 import { IconButton } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/dialog";
 import { joinClassNames } from "@/lib/class-names";
 import { SHELL_COPY } from "@/lib/interface-copy";
 import { isDestinationActive, PHONE_MENU_DESTINATIONS } from "@/lib/navigation";
-import { AccountControl } from "./account-control";
 
 export interface PhoneMenuProps {
   readonly className?: string;
@@ -38,7 +38,13 @@ export function PhoneMenu({ className }: PhoneMenuProps) {
       />
       <BottomSheet isOpen={isOpen} onOpenChange={setIsOpen} title={SHELL_COPY.menuTitle}>
         <div className="flex flex-col gap-4">
-          <AccountControl placement="phone-menu" className="flex" />
+          <AccountControl
+            placement="phone-menu"
+            className="flex"
+            onBeforeAction={() => {
+              setIsOpen(false);
+            }}
+          />
           <nav aria-label={SHELL_COPY.menuTitle}>
             <ul className="flex flex-col">
               {PHONE_MENU_DESTINATIONS.map((destination) => {

@@ -57,6 +57,16 @@ export {
 } from "./validators/armada-market-listing.js";
 export { haltStatusSchema, type ValidatedHaltStatus } from "./validators/halt-status.js";
 export {
+  mobileBalancesResponseSchema,
+  mobileConnectResponseSchema,
+  mobileExchangeResponseSchema,
+  profileUsdcBalanceSchema,
+  revokeResponseSchema,
+  type ValidatedMobileBalances,
+  type ValidatedMobileExchange,
+  type ValidatedProfileUsdcBalance,
+} from "./validators/mobile-session.js";
+export {
   DEFAULT_MARKET_STREAM_TIMINGS,
   ImperialMarketStream,
   MARKET_STREAM_PATH,

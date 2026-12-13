@@ -1,10 +1,11 @@
 // File: apps/web/src/dev/gallery/gallery-page.tsx
-// Purpose: DEVELOPMENT ONLY. Composes the /dev/ui component gallery: tokens, primitives and the passdown 2.6
-// state matrix. Rendered only by app/dev/ui/page.dev.tsx, which exists only under `next dev`.
+// Purpose: DEVELOPMENT ONLY. Composes the /dev/ui component gallery: tokens, primitives, the passdown 2.6
+// state matrix and the T4 wallet sign-in components. Rendered only by app/dev/ui/page.dev.tsx, which exists only under `next dev`.
 
 import { Chip } from "@/components/ui/chip";
 import { DEV_FIXTURE_SENTINEL } from "@/dev/fixtures/gallery-fixtures";
 import { PrimitivesSection } from "./primitives-section";
+import { SignInSection } from "./sign-in-section";
 import { StateMatrixSection } from "./state-matrix-section";
 import { TokensSection } from "./tokens-section";
 
@@ -12,6 +13,7 @@ const GALLERY_ANCHORS = [
   { anchorId: "tokens", label: "Tokens" },
   { anchorId: "primitives", label: "Primitives" },
   { anchorId: "states", label: "State matrix" },
+  { anchorId: "sign-in", label: "Wallet sign-in" },
 ] as const;
 
 export function GalleryPage() {
@@ -47,6 +49,7 @@ export function GalleryPage() {
       <TokensSection />
       <PrimitivesSection />
       <StateMatrixSection />
+      <SignInSection />
     </div>
   );
 }

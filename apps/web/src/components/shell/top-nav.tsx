@@ -11,7 +11,7 @@ import { usePathname } from "next/navigation";
 import { joinClassNames } from "@/lib/class-names";
 import { SHELL_COPY } from "@/lib/interface-copy";
 import { isDestinationActive, PRIMARY_NAVIGATION } from "@/lib/navigation";
-import { AccountControl } from "./account-control";
+import { AccountControl } from "@/components/auth/account-control";
 import { DataChip } from "./data-chip";
 import { PhoneMenu } from "./phone-menu";
 

@@ -1,6 +1,6 @@
 // File: apps/chop-api/src/server.ts
 // Purpose: builds the chop-api Fastify instance (logging, CORS, per-IP rate limiting, error handling, the
-// market-data cache and routes) from a validated config. Kept separate from the process entry point so tests can
+// market-data cache, wallet sign-in and account routes) from a validated config. Kept separate from the process entry point so tests can
 // drive it with `inject()`, a scripted fetch and a scripted market stream, without sockets or network.
 
 import cors from "@fastify/cors";
@@ -13,9 +13,13 @@ import {
   type MarketStreamConnector,
 } from "@the-chop/imperial-client";
 import Fastify, { type FastifyInstance } from "fastify";
+import { ImperialSessionGateway } from "./auth/imperial-session-gateway.js";
+import { SignInBudget } from "./auth/sign-in-budget.js";
 import type { ChopApiConfig } from "./config/env.js";
 import { HaltCache } from "./market-data/halt-cache.js";
 import { MarketDataService } from "./market-data/market-data-service.js";
+import { accountRoutes } from "./routes/account.js";
+import { authRoutes } from "./routes/auth.js";
 import { healthRoutes } from "./routes/health.js";
 import { marketRoutes } from "./routes/markets.js";
 
@@ -28,9 +32,9 @@ export interface ErrorResponse {
 
 /**
  * Log paths that must never reach log output. From T4 onward the browser sends the user's Imperial JWT
- * in the Authorization header on every trading call; the plan forbids logging or persisting it.
- * Fastify's default request serializer omits headers, so this is a second line of defence for any
- * code that logs a raw request or headers object.
+ * in the Authorization header on every account and trading call, and sign-in returns it in `session.jwt`; the
+ * plan forbids logging or persisting it. Fastify's default serializers omit headers and bodies, so this is a
+ * second line of defence for any code that logs a raw request, headers object or session.
  */
 const REDACTED_LOG_PATHS = [
   "req.headers.authorization",
@@ -40,6 +44,8 @@ const REDACTED_LOG_PATHS = [
   "authorization",
   "jwt",
   "*.jwt",
+  "session.jwt",
+  "*.session.jwt",
 ];
 
 /**
@@ -67,8 +73,10 @@ export interface ServerDependencies {
   readonly fetch: FetchImplementation;
   /** Opens the /ws/market socket. Ignored when CHOP_API_MARKET_STREAM_ENABLED is false. */
   readonly streamConnector: MarketStreamConnector;
-  /** Clock for caches and freshness; defaults to Date.now. */
+  /** Clock for caches, freshness and sign-in nonces; defaults to Date.now. */
   readonly now?: () => number;
+  /** Where log lines go; defaults to stdout. Tests pass a capture stream to prove the JWT is never logged. */
+  readonly logDestination?: { write(line: string): void };
 }
 
 /**
@@ -99,6 +107,7 @@ export async function buildServer(
     logger: {
       level: config.logLevel,
       redact: { paths: REDACTED_LOG_PATHS, censor: "[redacted]" },
+      ...(dependencies.logDestination === undefined ? {} : { stream: dependencies.logDestination }),
     },
     trustProxy: config.server.trustProxy,
   });
@@ -112,8 +121,8 @@ export async function buildServer(
     origin: [...config.cors.allowedOrigins],
     methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-    // Retry-After is not a CORS-safelisted response header, so without this the browser hides it and the
-    // web app's DataChip poller cannot wait out a 429 for the time chop-api asked.
+    // Retry-After is not a CORS-safelisted response header, so without this the browser hides it: the DataChip
+    // poller could not wait out a 429 and the sign-in step could not show its countdown after a 429 or 503.
     exposedHeaders: ["Retry-After"],
     credentials: false,
     maxAge: 600,
@@ -211,6 +220,18 @@ export async function buildServer(
 
   await app.register(healthRoutes, { marketData });
   await app.register(marketRoutes, { marketData, halts });
+
+  // Sign-in and account reads share the market-data ImperialClient on purpose: its token bucket then sees every
+  // unsigned call from this server IP (market data, /mobile/connect, /mobile/exchange) and keys signed calls
+  // (balances, revoke) per wallet, matching how Imperial counts them.
+  const sessionGateway = new ImperialSessionGateway(imperialClient);
+  await app.register(authRoutes, {
+    gateway: sessionGateway,
+    budget: new SignInBudget(config.auth.signInUpstreamPerMinute, now),
+    config: config.auth,
+    now,
+  });
+  await app.register(accountRoutes, { gateway: sessionGateway });
 
   return app;
 }

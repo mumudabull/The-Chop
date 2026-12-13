@@ -1,14 +1,16 @@
 // File: apps/chop-api/src/test-support/fake-imperial.ts
 // Purpose: test double for Imperial used by chop-api's tests and the offline load test. It answers REST calls from
-// recorded real responses (market list and halt status), records every request so tests can count what chop-api
-// sends upstream, and exposes a scripted /ws/market socket that replays recorded stream frames. Test-only; the
-// build excludes test-support.
+// recorded real responses (market list, halt status, balances), answers the sign-in endpoints with scripted
+// answers, records every request (with its Authorization header and body) so tests can check what chop-api sends
+// upstream, and exposes a scripted /ws/market socket that replays recorded stream frames. Test-only; the build
+// excludes test-support.
 
 import type {
   FetchImplementation,
   MarketStreamConnectionHandlers,
   MarketStreamConnector,
 } from "@the-chop/imperial-client";
+import recordedBalances from "./recorded-mobile-balances.json" with { type: "json" };
 import recordedHalts from "./recorded-halt-status.json" with { type: "json" };
 import recordedMarkets from "./recorded-armada-markets.json" with { type: "json" };
 import recordedFrames from "./recorded-market-stream-frames.json" with { type: "json" };
@@ -17,11 +19,22 @@ import recordedFrames from "./recorded-market-stream-frames.json" with { type: "
 export const FIXTURE_CLOCK_START = Date.parse("2026-12-13T13:24:28.000Z");
 export const RECORDED_MARKET_SYMBOLS = recordedMarkets.body.map((market) => market.symbol);
 export const RECORDED_LAST_MODIFIED = recordedMarkets.headers["last-modified"];
+/** The wallet in the recorded balances answer (a throwaway, never-funded test wallet). */
+export const RECORDED_BALANCES_WALLET = recordedBalances.body.wallet;
+
+/** JWT-shaped token the fake issues; made up for tests, never issued by Imperial. */
+export const FAKE_IMPERIAL_JWT =
+  "eyJhbGciOiJFZERTQSJ9.eyJ3YWxsZXQiOiJmYWtlLWltcGVyaWFsIn0.ZmFrZS1zaWduYXR1cmUtZm9yLXRlc3Rz";
 
 export interface UpstreamRequest {
   readonly path: string;
   readonly query: URLSearchParams;
   readonly at: number;
+  readonly method: string;
+  /** The Authorization header chop-api sent, or null. */
+  readonly authorization: string | null;
+  /** The JSON body chop-api sent, parsed, or null. */
+  readonly body: unknown;
 }
 
 export type UpstreamAnswer = (request: UpstreamRequest) => Response | Promise<Response>;
@@ -79,14 +92,26 @@ export class FakeImperial {
   readonly sockets: ScriptedStreamSocket[] = [];
   marketsAnswer: UpstreamAnswer = () => recordedMarketListResponse();
   haltAnswer: UpstreamAnswer = (request) => recordedHaltResponse(request.query.get("asset") ?? "");
+  connectAnswer: UpstreamAnswer = () => jsonResponse(200, { code: "fake-connect-code" });
+  exchangeAnswer: UpstreamAnswer = () =>
+    jsonResponse(200, {
+      jwt: FAKE_IMPERIAL_JWT,
+      expiresAt: Math.floor(this.now() / 1000) + 2_592_000,
+    });
+  revokeAnswer: UpstreamAnswer = () => jsonResponse(200, { success: true });
+  balancesAnswer: UpstreamAnswer = () => jsonResponse(200, recordedBalances.body);
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  readonly fetch: FetchImplementation = async (input) => {
+  readonly fetch: FetchImplementation = async (input, init) => {
+    const headers = new Headers(init.headers);
     const request: UpstreamRequest = {
       path: input.pathname,
       query: input.searchParams,
       at: this.now(),
+      method: init.method ?? "GET",
+      authorization: headers.get("authorization"),
+      body: typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : null,
     };
     this.requests.push(request);
     switch (input.pathname) {
@@ -94,6 +119,14 @@ export class FakeImperial {
         return this.marketsAnswer(request);
       case "/api/v1/armada/halt":
         return this.haltAnswer(request);
+      case "/api/v1/mobile/connect":
+        return this.connectAnswer(request);
+      case "/api/v1/mobile/exchange":
+        return this.exchangeAnswer(request);
+      case "/api/v1/mobile/revoke":
+        return this.revokeAnswer(request);
+      case "/api/v1/mobile/balances":
+        return this.balancesAnswer(request);
       default:
         return jsonResponse(404, { error: `fake Imperial has no route ${input.pathname}` });
     }

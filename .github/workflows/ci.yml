@@ -1,7 +1,8 @@
 # File: .github/workflows/ci.yml
 # Purpose: continuous integration for The Chop monorepo. Every push to main and every pull request must
 # install from the lockfile, pass formatting, type-checking, lint and tests, and build every package. A
-# second job audits the development-only /dev/ui component gallery for accessibility.
+# second job audits the development-only /dev/ui component gallery for accessibility, and a third runs the
+# wallet sign-in end to end in a browser (T4).
 
 name: CI
 
@@ -93,5 +94,36 @@ jobs:
       # sideways scroll, axe and console errors. /health is answered inside Playwright; no network needed.
       - name: Audit the app shell
         run: pnpm --filter @the-chop/web audit:shell
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  wallet-sign-in:
+    name: Wallet sign-in in a browser (T4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @the-chop/web exec playwright install --with-deps chromium
+
+      # Starts a local fake Imperial, chop-api and next dev, then signs in with a Wallet Standard test wallet and
+      # fails if the JWT reaches any browser storage, the console or chop-api's trace log, if a reload keeps the
+      # session, or if expiry, a refused session, or disconnect behave wrongly. No network access to Imperial.
+      - name: Sign in, reload, expire and disconnect
+        run: pnpm --filter @the-chop/web e2e:sign-in
         env:
           NEXT_TELEMETRY_DISABLED: "1"
