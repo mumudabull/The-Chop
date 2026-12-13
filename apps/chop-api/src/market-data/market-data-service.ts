@@ -117,8 +117,14 @@ interface StreamPrice {
   readonly observedAt: number;
 }
 
-/** No stream frame for this long means the stream is not live, even if the socket is still open. */
+/**
+ * No ticker frame for this long means the stream is not live, even if the socket is open and answering pings.
+ * Subscribed to every market, Imperial pushes a ticker frame about once a second, so 15 s of silence means prices
+ * have stopped. Pongs keep the socket alive but do not count as prices.
+ */
 const STREAM_QUIET_LIMIT_MILLISECONDS = 15_000;
+/** How often the service checks whether stream prices went quiet, so the REST fallback starts without an event. */
+const STREAM_FRESHNESS_CHECK_MILLISECONDS = 1_000;
 /** A ticker for a market the list does not know triggers a list refresh, at most this often. */
 const UNKNOWN_SYMBOL_REFRESH_MIN_INTERVAL_MILLISECONDS = 10_000;
 
@@ -166,7 +172,9 @@ export class MarketDataService {
   private readonly streamPrices = new Map<string, StreamPrice>();
   private newestStreamObservedAt: number | null = null;
   private streamState: MarketStreamState = "idle";
-  private lastStreamFrameAt: number | null = null;
+  /** When the last ticker frame arrived (chop-api's clock). Heartbeats do not update it. */
+  private lastTickerFrameAt: number | null = null;
+  private freshnessTimer: ReturnType<typeof setInterval> | null = null;
   private streamSnapshotReceived = false;
 
   private rateLimitedUntil: number | null = null;
@@ -203,6 +211,11 @@ export class MarketDataService {
     this.running = true;
     this.stream?.start();
     this.scheduleRefresh(0);
+    if (this.stream !== null) {
+      this.freshnessTimer = setInterval(() => {
+        this.checkStreamFreshness();
+      }, STREAM_FRESHNESS_CHECK_MILLISECONDS);
+    }
   }
 
   /** Stops every timer and the stream; in-flight requests are aborted. */
@@ -212,6 +225,10 @@ export class MarketDataService {
     if (this.refreshTimer !== null) {
       clearTimeout(this.refreshTimer);
       this.refreshTimer = null;
+    }
+    if (this.freshnessTimer !== null) {
+      clearInterval(this.freshnessTimer);
+      this.freshnessTimer = null;
     }
     this.stream?.stop();
   }
@@ -346,19 +363,30 @@ export class MarketDataService {
     return (
       this.streamState === "open" &&
       this.streamSnapshotReceived &&
-      this.lastStreamFrameAt !== null &&
-      now - this.lastStreamFrameAt <= STREAM_QUIET_LIMIT_MILLISECONDS
+      this.lastTickerFrameAt !== null &&
+      now - this.lastTickerFrameAt <= STREAM_QUIET_LIMIT_MILLISECONDS
     );
+  }
+
+  /**
+   * Starts the 2 s REST fallback when the socket is still open but ticker frames have stopped (no state change
+   * event announces that), instead of waiting for the next 60 s list refresh.
+   */
+  private checkStreamFreshness(): void {
+    if (this.isStreamLive(this.now())) {
+      return;
+    }
+    this.scheduleRefresh(this.config.fallbackPriceRefreshMilliseconds, { onlyIfSooner: true });
   }
 
   private handleStreamEvent(event: MarketStreamEvent): void {
     switch (event.type) {
       case "tickers":
         this.applyTickers(event.tickers, event.removedSymbols, event.isSnapshot);
-        this.lastStreamFrameAt = event.receivedAtMilliseconds;
+        this.lastTickerFrameAt = event.receivedAtMilliseconds;
         return;
       case "heartbeat":
-        this.lastStreamFrameAt = event.receivedAtMilliseconds;
+        // Keeps the socket's own watchdog quiet; says nothing about whether prices are flowing.
         return;
       case "state_changed": {
         const wasOpen = this.streamState === "open";

@@ -52,11 +52,28 @@ function createService(imperial: FakeImperial, streamEnabled = true): MarketData
   });
 }
 
-/** Advances fake time in steps, answering the stream's pings so its stale watchdog stays quiet. */
+/** A ticker frame for BTC observed now, as Imperial pushes about once a second. */
+function liveTickerFrame(): unknown {
+  return {
+    type: "armada_tickers",
+    tickers: [
+      {
+        symbol: "BTC",
+        mark_price: 47790,
+        daily_price_change_pct: -0.4,
+        best_bid: 47789,
+        best_ask: 47791,
+        observed_at_unix_ms: Date.now(),
+      },
+    ],
+  };
+}
+
+/** Advances fake time in steps, pushing ticker frames so the stream stays live. */
 async function advanceWithLiveStream(imperial: FakeImperial, milliseconds: number): Promise<void> {
   const step = 5_000;
   for (let elapsed = 0; elapsed < milliseconds; elapsed += step) {
-    imperial.pushFrame({ type: "pong" });
+    imperial.pushFrame(liveTickerFrame());
     await vi.advanceTimersByTimeAsync(Math.min(step, milliseconds - elapsed));
   }
 }
@@ -158,6 +175,25 @@ describe("MarketDataService", () => {
     expect(imperial.requestsTo(MARKETS_PATH)).toBe(before + 1);
     await vi.advanceTimersByTimeAsync(2_000);
     expect(imperial.requestsTo(MARKETS_PATH)).toBe(before + 2);
+  });
+
+  it("falls back to REST when the socket stays open but ticker frames stop", async () => {
+    service = createService(imperial);
+    service.start();
+    await vi.advanceTimersByTimeAsync(0);
+    imperial.openStreamWithSnapshot();
+    await advanceWithLiveStream(imperial, 2_000);
+    const before = imperial.requestsTo(MARKETS_PATH);
+
+    // Only pongs for 20 s: the socket is healthy, prices are not.
+    for (let second = 1; second <= 20; second += 1) {
+      imperial.pushFrame({ type: "pong" });
+      await vi.advanceTimersByTimeAsync(1_000);
+    }
+
+    expect(service.getStatus().streamConnected).toBe(false);
+    // Quiet limit 15 s, then a fallback poll within the next 1 s check plus 2 s, and every 2 s after.
+    expect(imperial.requestsTo(MARKETS_PATH)).toBeGreaterThanOrEqual(before + 2);
   });
 
   it("polls every 2 s when the stream is disabled", async () => {
