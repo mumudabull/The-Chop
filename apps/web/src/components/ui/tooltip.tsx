@@ -11,6 +11,13 @@ import { joinClassNames } from "@/lib/class-names";
 
 export type TooltipSide = "top" | "bottom";
 
+/**
+ * Horizontal anchoring. "center" centres the bubble on the trigger; "end" lines its right edge up with the
+ * trigger's, for triggers near the right edge of the viewport (the DataChip in the top bar), so the bubble
+ * never widens the page.
+ */
+export type TooltipAlign = "center" | "end";
+
 /** Props the trigger element must spread so assistive technology reads the tooltip as its description. */
 export interface TooltipTriggerProps {
   readonly "aria-describedby": string;
@@ -21,6 +28,7 @@ export interface TooltipProps {
   /** Renders the trigger; it must be focusable (a button, link or element with tabIndex 0). */
   readonly children: (triggerProps: TooltipTriggerProps) => ReactNode;
   readonly side?: TooltipSide;
+  readonly align?: TooltipAlign;
   readonly className?: string;
 }
 
@@ -33,7 +41,18 @@ const SIDE_CLASS_NAMES: Readonly<Record<TooltipSide, string>> = {
   bottom: "top-full pt-2",
 };
 
-export function Tooltip({ content, children, side = "top", className }: TooltipProps) {
+const ALIGN_CLASS_NAMES: Readonly<Record<TooltipAlign, string>> = {
+  center: "left-1/2 -translate-x-1/2",
+  end: "right-0",
+};
+
+export function Tooltip({
+  content,
+  children,
+  side = "top",
+  align = "center",
+  className,
+}: TooltipProps) {
   const tooltipId = useId();
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -78,8 +97,9 @@ export function Tooltip({ content, children, side = "top", className }: TooltipP
       {/* Always rendered so aria-describedby resolves; hidden visually until hover or focus. */}
       <span
         className={joinClassNames(
-          "absolute left-1/2 z-20 w-max max-w-64 -translate-x-1/2",
+          "absolute z-20 w-max max-w-64",
           SIDE_CLASS_NAMES[side],
+          ALIGN_CLASS_NAMES[align],
           isVisible ? "block" : "hidden",
         )}
       >

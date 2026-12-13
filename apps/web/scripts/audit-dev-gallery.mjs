@@ -8,20 +8,17 @@
 // Usage: pnpm --filter @the-chop/web audit:a11y [--screenshots <directory>]
 // Environment: CHOP_AUDIT_PORT (default 3107); CHOP_CHROMIUM_EXECUTABLE_PATH to use a preinstalled Chromium.
 
-import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "playwright";
+import { startDevelopmentServer, stopDevelopmentServer, waitForUrl } from "./next-dev-server.mjs";
 
-const webAppDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const auditPort = Number(process.env["CHOP_AUDIT_PORT"] ?? "3107");
 const galleryUrl = `http://127.0.0.1:${String(auditPort)}/dev/ui`;
 
 /** Ten areas times five columns in the passdown 2.6 matrix. */
 const EXPECTED_STATE_CELL_COUNT = 50;
-const SERVER_READY_TIMEOUT_MS = 180_000;
 const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 
@@ -45,59 +42,6 @@ function readScreenshotDirectory() {
 
 function writeLine(text) {
   process.stdout.write(`${text}\n`);
-}
-
-/** Starts `next dev` in its own process group so the whole tree can be stopped afterwards. */
-function startDevelopmentServer() {
-  const serverProcess = spawn(
-    "pnpm",
-    ["exec", "next", "dev", "--port", String(auditPort), "--hostname", "127.0.0.1"],
-    {
-      cwd: webAppDirectory,
-      detached: true,
-      stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1" },
-    },
-  );
-  let serverOutput = "";
-  serverProcess.stdout.on("data", (chunk) => {
-    serverOutput += String(chunk);
-  });
-  serverProcess.stderr.on("data", (chunk) => {
-    serverOutput += String(chunk);
-  });
-  return { serverProcess, readServerOutput: () => serverOutput };
-}
-
-function stopDevelopmentServer(serverProcess) {
-  if (serverProcess.pid !== undefined && serverProcess.exitCode === null) {
-    try {
-      process.kill(-serverProcess.pid, "SIGTERM");
-    } catch {
-      // The process group already exited.
-    }
-  }
-}
-
-/** Polls the gallery until the dev server compiles it and answers 200. */
-async function waitForGallery(readServerOutput) {
-  const deadline = Date.now() + SERVER_READY_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(galleryUrl);
-      if (response.status === 200) {
-        return;
-      }
-    } catch {
-      // Server not listening yet.
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1000);
-    });
-  }
-  throw new Error(
-    `The gallery did not respond with 200 within ${String(SERVER_READY_TIMEOUT_MS)}ms.\n${readServerOutput()}`,
-  );
 }
 
 /** Runs axe on the page (or a selector) and returns violations with impact, rule and targets. */
@@ -241,11 +185,14 @@ async function main() {
   if (screenshotDirectory !== undefined) {
     await mkdir(screenshotDirectory, { recursive: true });
   }
-  const { serverProcess, readServerOutput } = startDevelopmentServer();
+  // No chop-api address: the shell's DataChip stays "not set up" and makes no requests during the audit.
+  const { serverProcess, readServerOutput } = startDevelopmentServer(auditPort, {
+    NEXT_PUBLIC_CHOP_API_BASE_URL: "",
+  });
   const problems = [];
   let browser;
   try {
-    await waitForGallery(readServerOutput);
+    await waitForUrl(galleryUrl, readServerOutput);
     const executablePath = process.env["CHOP_CHROMIUM_EXECUTABLE_PATH"];
     browser = await chromium.launch(
       executablePath !== undefined && executablePath !== "" ? { executablePath } : {},
