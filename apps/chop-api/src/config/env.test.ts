@@ -1,6 +1,6 @@
 // File: apps/chop-api/src/config/env.test.ts
 // Purpose: unit tests for chop-api environment validation: defaults, parsing, production safeguards, and the
-// market-data settings including the check that planned Imperial traffic fits the documented budget.
+// market-data and sign-in settings including the check that planned Imperial traffic fits the documented budget.
 
 import { describe, expect, it } from "vitest";
 import { ConfigValidationError, loadConfig } from "./env.js";
@@ -70,6 +70,30 @@ describe("loadConfig", () => {
       haltUpstreamRequestsPerMinute: 240,
     });
     expect(config.visitorRateLimit.requestsPerMinute).toBe(300);
+  });
+
+  it("applies the sign-in defaults and parses overrides", () => {
+    expect(loadConfig({}).auth).toEqual({
+      signInRequestsPerVisitorPerMinute: 10,
+      signInUpstreamPerMinute: 25,
+    });
+    expect(
+      loadConfig({
+        CHOP_API_SIGN_IN_PER_VISITOR_PER_MINUTE: "5",
+        CHOP_API_SIGN_IN_UPSTREAM_PER_MINUTE: "40",
+      }).auth,
+    ).toEqual({ signInRequestsPerVisitorPerMinute: 5, signInUpstreamPerMinute: 40 });
+  });
+
+  it("counts two Imperial calls per sign-in toward the server IP budget", () => {
+    // 30 fallback polls + 240 halt calls + 2 x 136 sign-in calls = 542 per minute, above 540.
+    expect(() => loadConfig({ CHOP_API_SIGN_IN_UPSTREAM_PER_MINUTE: "136" })).toThrow(
+      /two calls per sign-in/,
+    );
+    // 30 + 240 + 2 x 135 = 540 fits exactly.
+    expect(
+      loadConfig({ CHOP_API_SIGN_IN_UPSTREAM_PER_MINUTE: "135" }).auth.signInUpstreamPerMinute,
+    ).toBe(135);
   });
 
   it("parses market-data overrides and normalizes the Imperial URL to an origin", () => {

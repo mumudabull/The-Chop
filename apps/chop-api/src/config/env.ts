@@ -1,7 +1,8 @@
 // File: apps/chop-api/src/config/env.ts
 // Purpose: validates chop-api's environment variables once at startup and exposes them as a typed,
 // immutable config object. Invalid configuration stops the process before it accepts traffic, including a
-// market-data setup whose planned Imperial request rate would not fit inside Imperial's documented budget.
+// market-data and sign-in setup whose planned Imperial request rate would not fit inside Imperial's documented
+// budget for one server IP.
 
 import {
   IMPERIAL_DOCUMENTED_RATE_LIMIT,
@@ -33,7 +34,22 @@ export interface ChopApiConfig {
     readonly requestsPerMinute: number;
   };
   readonly marketData: MarketDataConfig;
+  readonly auth: AuthConfig;
 }
+
+/** Wallet sign-in (T4) limits. */
+export interface AuthConfig {
+  /** Sign-in attempts one visitor IP may make per minute (POST /v1/auth/sign-in). */
+  readonly signInRequestsPerVisitorPerMinute: number;
+  /**
+   * Sign-ins chop-api may forward to Imperial per minute across all visitors. Each one costs two unsigned
+   * Imperial calls (/mobile/connect and /mobile/exchange), which share the server IP's budget with market data.
+   */
+  readonly signInUpstreamPerMinute: number;
+}
+
+/** Unsigned Imperial calls one forwarded sign-in makes: POST /mobile/connect, then POST /mobile/exchange. */
+export const IMPERIAL_CALLS_PER_SIGN_IN = 2;
 
 export interface MarketDataConfig {
   /** Imperial API origin. Production: https://api.imperial.trade. */
@@ -112,20 +128,27 @@ const environmentSchema = z
     CHOP_API_PRICE_FALLBACK_REFRESH_SECONDS: z.coerce.number().min(1).max(60).default(2),
     CHOP_API_HALT_CACHE_SECONDS: z.coerce.number().min(1).max(300).default(5),
     CHOP_API_HALT_UPSTREAM_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(240),
+    // T4. A person signs in once per visit; 10 per minute per IP covers retries and a few people behind one NAT.
+    CHOP_API_SIGN_IN_PER_VISITOR_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(10),
+    // T4. 25 sign-ins (50 Imperial calls) per minute across all visitors; see the budget check below.
+    CHOP_API_SIGN_IN_UPSTREAM_PER_MINUTE: z.coerce.number().int().min(1).max(300).default(25),
   })
   .superRefine((environment, context) => {
-    // Worst case Imperial request rate planned by market data: the REST fallback poll (which also refreshes the
-    // catalog) running continuously, plus the halt budget used in full. The stream itself is outside the limit.
+    // Worst case unsigned Imperial request rate from this server IP: the REST fallback poll (which also refreshes
+    // the catalog) running continuously, the halt budget used in full, and the sign-in budget used in full. The
+    // stream is outside the limit, and signed calls (balances, from T4) are keyed per wallet, not per IP.
+    // [Assumption] Imperial keys unsigned /mobile/connect and /mobile/exchange calls by IP like other unsigned calls.
     const plannedRequestsPerMinute =
       60 / environment.CHOP_API_PRICE_FALLBACK_REFRESH_SECONDS +
-      environment.CHOP_API_HALT_UPSTREAM_PER_MINUTE;
+      environment.CHOP_API_HALT_UPSTREAM_PER_MINUTE +
+      environment.CHOP_API_SIGN_IN_UPSTREAM_PER_MINUTE * IMPERIAL_CALLS_PER_SIGN_IN;
     const allowedRequestsPerMinute =
       IMPERIAL_DOCUMENTED_RATE_LIMIT.sustainedRequestsPerMinute * MARKET_DATA_BUDGET_SHARE;
     if (plannedRequestsPerMinute > allowedRequestsPerMinute) {
       context.addIssue({
         code: "custom",
         path: ["CHOP_API_HALT_UPSTREAM_PER_MINUTE"],
-        message: `market data would plan ${Math.ceil(plannedRequestsPerMinute)} Imperial requests per minute; keep it at or below ${allowedRequestsPerMinute} (fallback polls plus halt budget)`,
+        message: `market data and sign-in would plan ${Math.ceil(plannedRequestsPerMinute)} Imperial requests per minute; keep it at or below ${allowedRequestsPerMinute} (fallback polls plus halt budget plus two calls per sign-in)`,
       });
     }
     if (
@@ -211,6 +234,10 @@ export function loadConfig(
       fallbackPriceRefreshMilliseconds: environment.CHOP_API_PRICE_FALLBACK_REFRESH_SECONDS * 1000,
       haltCacheMilliseconds: environment.CHOP_API_HALT_CACHE_SECONDS * 1000,
       haltUpstreamRequestsPerMinute: environment.CHOP_API_HALT_UPSTREAM_PER_MINUTE,
+    }),
+    auth: Object.freeze({
+      signInRequestsPerVisitorPerMinute: environment.CHOP_API_SIGN_IN_PER_VISITOR_PER_MINUTE,
+      signInUpstreamPerMinute: environment.CHOP_API_SIGN_IN_UPSTREAM_PER_MINUTE,
     }),
   });
 }

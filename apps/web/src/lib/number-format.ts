@@ -139,3 +139,20 @@ function signPrefix(roundedValue: number): string {
   }
   return "";
 }
+
+/** USDC has 6 decimals on Solana: 1_000_000 base units are 1 USDC. */
+export const USDC_BASE_UNITS_PER_USDC = 1_000_000;
+
+/**
+ * Formats a USDC amount given in base units with two decimals, rounding down to the cent so an available
+ * balance is never shown higher than it is (999_999 base units show as "0.99", not "1.00").
+ */
+export function formatUsdcBaseUnits(baseUnits: number): string {
+  if (!Number.isSafeInteger(baseUnits) || baseUnits < 0) {
+    throw new RangeError(
+      `formatUsdcBaseUnits needs a non-negative whole number, got ${String(baseUnits)}`,
+    );
+  }
+  const wholeCents = Math.floor(baseUnits / (USDC_BASE_UNITS_PER_USDC / 100));
+  return formatNumber(wholeCents / 100, 2, 2);
+}

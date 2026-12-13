@@ -1,0 +1,26 @@
+{
+  "//": "File: packages/imperial-client/src/test-support/recorded-mobile-balances.json. Purpose: a real GET /api/v1/mobile/balances answer recorded 2026-12-13 for a throwaway, never-funded test wallet signed in with a fresh keypair (its JWT was revoked right after). Used by validator and chop-api tests.",
+  "body": {
+    "wallet": "J1B5P6LeXPDLpsTKY8w7TXFW7zPN7r5MQzBePMNofD6A",
+    "profiles": [
+      {
+        "profileIndex": 0,
+        "profilePda": "ACF9y5CUfgL1PKvVXfFzUHcexgif3jHqo65LX5hCokcx",
+        "usdc": 0
+      },
+      { "profileIndex": 1, "profilePda": "6NWEAN2nqFoWtqRGKtvmXjGi3ifKPFmaUeyfbaZt4AM", "usdc": 0 },
+      {
+        "profileIndex": 2,
+        "profilePda": "Hm66hpUMqo85e9xsxcbonjvfaJr5n47QHdLoqf9oGHrM",
+        "usdc": 0
+      },
+      { "profileIndex": 3, "profilePda": "fwiudUA8X1wxK8MQHtJarS62sRqMDDFeRSa7ewU1nJ5", "usdc": 0 },
+      {
+        "profileIndex": 4,
+        "profilePda": "FWrWhKdZFPtMszvcoGqnk5YPrg3Y9718u8TNkF6qaLP9",
+        "usdc": 0
+      },
+      { "profileIndex": 5, "profilePda": "5PrB1NaF5PwywSycweESFeFXtukdQQ4ea7dZmnpRjQCG", "usdc": 0 }
+    ]
+  }
+}

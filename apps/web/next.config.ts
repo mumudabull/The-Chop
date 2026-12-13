@@ -1,9 +1,10 @@
 // File: apps/web/next.config.ts
-// Purpose: Next.js build and runtime configuration for The Chop front end: deployment base path, baseline
-// security headers, and the development-only page extension that keeps /dev/ui out of production builds.
+// Purpose: Next.js build and runtime configuration for The Chop front end: deployment base path, the chop-api
+// origin check, baseline security headers, and the development-only page extension that keeps /dev/ui out of
+// production builds.
 
 import type { NextConfig } from "next";
-import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants";
 
 /**
  * Reads and validates CHOP_WEB_BASE_PATH at build time.
@@ -22,6 +23,41 @@ function resolveBasePath(rawBasePath: string | undefined): string {
     );
   }
   return basePath;
+}
+
+/**
+ * Validates NEXT_PUBLIC_CHOP_API_URL at build time (the browser bundle inlines it). Empty is allowed: sign-in then
+ * says the server is not set up (src/lib/chop-api/chop-api-origin.ts). When set it must be an origin only, and a
+ * production build requires https, because the session JWT travels to that origin.
+ */
+function validateChopApiOrigin(rawOrigin: string | undefined, isProductionBuild: boolean): void {
+  const origin = rawOrigin?.trim() ?? "";
+  if (origin === "") {
+    return;
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    throw new Error(`NEXT_PUBLIC_CHOP_API_URL is not a URL: "${origin}"`);
+  }
+  if (
+    (parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
+    parsed.username !== "" ||
+    parsed.password !== "" ||
+    parsed.pathname !== "/" ||
+    parsed.search !== "" ||
+    parsed.hash !== ""
+  ) {
+    throw new Error(
+      `NEXT_PUBLIC_CHOP_API_URL must be an http(s) origin only (no path, query, hash or credentials); got "${origin}"`,
+    );
+  }
+  if (isProductionBuild && parsed.protocol !== "https:") {
+    throw new Error(
+      `NEXT_PUBLIC_CHOP_API_URL must use https in a production build; got "${origin}"`,
+    );
+  }
 }
 
 const securityHeaders = [
@@ -45,6 +81,7 @@ const PRODUCTION_PAGE_EXTENSIONS = ["tsx", "ts"];
  */
 export default function createNextConfig(phase: string): NextConfig {
   const isDevelopmentServer = phase === PHASE_DEVELOPMENT_SERVER;
+  validateChopApiOrigin(process.env.NEXT_PUBLIC_CHOP_API_URL, phase === PHASE_PRODUCTION_BUILD);
   return {
     basePath: resolveBasePath(process.env["CHOP_WEB_BASE_PATH"]),
     reactStrictMode: true,

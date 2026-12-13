@@ -1,0 +1,203 @@
+// File: apps/web/scripts/e2e-support/fake-imperial-auth-server.mjs
+// Purpose: TEST ONLY. A local stand-in for Imperial's sign-in and balance endpoints, so the browser sign-in test
+// runs in CI without network access or real accounts. It enforces what Imperial documents: the exact
+// `imperial:mobile-connect:{wallet}:{nonce}` message, a real ed25519 signature check, a fresh single-use nonce, a
+// single-use 5-minute connect code, Bearer JWTs that can be revoked, and balances only for a live JWT. It also
+// answers the market list (empty) so chop-api starts cleanly. Records every request for the test's assertions.
+// Never imported by the app; the web build does not include scripts/.
+
+import { createPublicKey, randomBytes, verify } from "node:crypto";
+import { createServer } from "node:http";
+import bs58 from "bs58";
+
+const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
+const MESSAGE_PATTERN = /^imperial:mobile-connect:([1-9A-HJ-NP-Za-km-z]{32,44}):([0-9]{1,13})$/;
+const NONCE_WINDOW_MILLISECONDS = 5 * 60 * 1000;
+const CONNECT_CODE_LIFETIME_MILLISECONDS = 5 * 60 * 1000;
+const DEFAULT_SESSION_LIFETIME_SECONDS = 30 * 24 * 3600;
+
+function base64Url(bytes) {
+  return Buffer.from(bytes).toString("base64url");
+}
+
+/** A JWT-shaped token unique per issue. Not a signed JWT: only this fake ever reads it. */
+function issueFakeJwt(wallet) {
+  const header = base64Url(JSON.stringify({ alg: "none", typ: "JWT" }));
+  const payload = base64Url(JSON.stringify({ wallet, jti: randomBytes(12).toString("hex") }));
+  return `${header}.${payload}.${base64Url(randomBytes(32))}`;
+}
+
+function sendJson(response, status, body) {
+  response.writeHead(status, { "content-type": "application/json" });
+  response.end(JSON.stringify(body));
+}
+
+async function readJsonBody(request) {
+  const chunks = [];
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
+  const text = Buffer.concat(chunks).toString("utf8");
+  if (text === "") {
+    return null;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+function verifySignature(wallet, message, signature) {
+  try {
+    const publicKeyBytes = bs58.decode(wallet);
+    const signatureBytes = bs58.decode(signature);
+    if (publicKeyBytes.length !== 32 || signatureBytes.length !== 64) {
+      return false;
+    }
+    const publicKey = createPublicKey({
+      key: Buffer.concat([ED25519_SPKI_PREFIX, publicKeyBytes]),
+      format: "der",
+      type: "spki",
+    });
+    return verify(null, Buffer.from(message, "utf8"), publicKey, signatureBytes);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Starts the fake on 127.0.0.1:`port`. Returns controls the test uses: the request log, the issued and revoked
+ * JWTs, and setters for the next session's lifetime and for revoking a JWT out of band.
+ */
+export async function startFakeImperial(port) {
+  const requests = [];
+  const usedNonces = new Set();
+  const connectCodes = new Map();
+  const liveJwts = new Map();
+  const revokedJwts = new Set();
+  const issuedJwts = [];
+  let sessionLifetimeSeconds = DEFAULT_SESSION_LIFETIME_SECONDS;
+
+  const readBearer = (request) => {
+    const match = /^Bearer (.+)$/.exec(request.headers.authorization ?? "");
+    return match === null ? null : match[1];
+  };
+
+  const server = createServer((request, response) => {
+    void (async () => {
+      const url = new URL(request.url ?? "/", `http://127.0.0.1:${String(port)}`);
+      const body = request.method === "POST" ? await readJsonBody(request) : null;
+      const bearer = readBearer(request);
+      requests.push({ method: request.method, path: url.pathname, bearer, body });
+
+      switch (`${request.method ?? ""} ${url.pathname}`) {
+        case "GET /api/v1/armada/markets":
+          return sendJson(response, 200, []);
+        case "GET /api/v1/armada/halt":
+          return sendJson(response, 404, { error: "Unknown market" });
+        case "POST /api/v1/mobile/connect": {
+          if (
+            typeof body?.wallet !== "string" ||
+            typeof body.message !== "string" ||
+            typeof body.signature !== "string"
+          ) {
+            return sendJson(response, 400, { error: "Invalid request body" });
+          }
+          const match = MESSAGE_PATTERN.exec(body.message);
+          if (match === null || match[1] !== body.wallet) {
+            return sendJson(response, 400, { error: "Invalid message format" });
+          }
+          const nonce = Number(match[2]);
+          const nonceMilliseconds = nonce < 100_000_000_000 ? nonce * 1000 : nonce;
+          if (Math.abs(Date.now() - nonceMilliseconds) > NONCE_WINDOW_MILLISECONDS) {
+            return sendJson(response, 401, { error: "Failed to generate mobile session" });
+          }
+          const nonceKey = `${body.wallet}:${match[2]}`;
+          if (usedNonces.has(nonceKey)) {
+            return sendJson(response, 400, { error: "Nonce already used" });
+          }
+          if (!verifySignature(body.wallet, body.message, body.signature)) {
+            return sendJson(response, 401, { error: "Failed to generate mobile session" });
+          }
+          usedNonces.add(nonceKey);
+          const code = randomBytes(16).toString("hex");
+          connectCodes.set(code, {
+            wallet: body.wallet,
+            expiresAt: Date.now() + CONNECT_CODE_LIFETIME_MILLISECONDS,
+          });
+          return sendJson(response, 200, { code });
+        }
+        case "POST /api/v1/mobile/exchange": {
+          const entry = typeof body?.code === "string" ? connectCodes.get(body.code) : undefined;
+          if (entry === undefined || entry.expiresAt < Date.now()) {
+            return sendJson(response, 401, { error: "Invalid or expired connect code" });
+          }
+          connectCodes.delete(body.code);
+          const jwt = issueFakeJwt(entry.wallet);
+          const expiresAt = Math.floor(Date.now() / 1000) + sessionLifetimeSeconds;
+          liveJwts.set(jwt, { wallet: entry.wallet, expiresAt });
+          issuedJwts.push(jwt);
+          return sendJson(response, 200, { jwt, expiresAt });
+        }
+        case "GET /api/v1/mobile/balances": {
+          if (bearer === null) {
+            return sendJson(response, 401, { error: "Missing Authorization header" });
+          }
+          if (revokedJwts.has(bearer)) {
+            return sendJson(response, 401, { error: "JWT has been revoked" });
+          }
+          const session = liveJwts.get(bearer);
+          if (session === undefined || session.expiresAt * 1000 < Date.now()) {
+            return sendJson(response, 401, { error: "Invalid JWT: InvalidToken" });
+          }
+          return sendJson(response, 200, {
+            wallet: session.wallet,
+            profiles: [0, 1, 2, 3, 4, 5].map((profileIndex) => ({
+              profileIndex,
+              profilePda: bs58.encode(randomBytes(32)),
+              usdc: 0,
+            })),
+          });
+        }
+        case "POST /api/v1/mobile/revoke": {
+          if (bearer === null || !liveJwts.has(bearer)) {
+            return sendJson(response, 401, { error: "Missing or invalid Bearer token" });
+          }
+          if (revokedJwts.has(bearer)) {
+            return sendJson(response, 401, { error: "JWT has been revoked" });
+          }
+          revokedJwts.add(bearer);
+          return sendJson(response, 200, { success: true });
+        }
+        default:
+          return sendJson(response, 404, { error: `fake Imperial has no route ${url.pathname}` });
+      }
+    })();
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, "127.0.0.1", resolve);
+  });
+
+  return {
+    origin: `http://127.0.0.1:${String(port)}`,
+    requests,
+    issuedJwts,
+    revokedJwts,
+    setSessionLifetimeSeconds(seconds) {
+      sessionLifetimeSeconds = seconds;
+    },
+    revokeOutOfBand(jwt) {
+      revokedJwts.add(jwt);
+    },
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => {
+          resolve();
+        });
+        server.closeAllConnections();
+      }),
+  };
+}

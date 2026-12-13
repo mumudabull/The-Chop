@@ -8,6 +8,7 @@ import {
   formatPercent,
   formatPrice,
   formatSignedNumber,
+  formatUsdcBaseUnits,
   getSignDirection,
 } from "./number-format";
 
@@ -60,5 +61,20 @@ describe("formatSignedNumber and getSignDirection", () => {
     expect(getSignDirection(-0.001, 2)).toBe("flat");
     expect(getSignDirection(0.005, 2)).toBe("gain");
     expect(getSignDirection(-0.006, 2)).toBe("loss");
+  });
+});
+
+describe("formatUsdcBaseUnits", () => {
+  it("formats 6-decimal base units as USDC with two decimals, rounding down to the cent", () => {
+    expect(formatUsdcBaseUnits(0)).toBe("0.00");
+    expect(formatUsdcBaseUnits(2_500_000)).toBe("2.50");
+    expect(formatUsdcBaseUnits(999_999)).toBe("0.99");
+    expect(formatUsdcBaseUnits(1_234_567_890_000)).toBe("1,234,567.89");
+  });
+
+  it("refuses negative, fractional and unsafe amounts", () => {
+    expect(() => formatUsdcBaseUnits(-1)).toThrow(RangeError);
+    expect(() => formatUsdcBaseUnits(1.5)).toThrow(RangeError);
+    expect(() => formatUsdcBaseUnits(Number.MAX_SAFE_INTEGER + 2)).toThrow(RangeError);
   });
 });

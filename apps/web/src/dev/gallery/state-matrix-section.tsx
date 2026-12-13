@@ -13,8 +13,11 @@ import { BottomSheet } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { DisclaimerLine } from "@/components/ui/compliance-lines";
+import { SignInStep } from "@/components/auth/sign-in-step";
 import {
   FIXTURE_PRICE_DELAY_SECONDS,
+  FIXTURE_SIGN_IN_MESSAGE,
+  FIXTURE_WALLET_ADDRESS,
   FIXTURE_RETRY_SECONDS,
   FIXTURE_VERBATIM_ERROR_TEXT,
 } from "@/dev/fixtures/gallery-fixtures";
@@ -97,7 +100,13 @@ function SessionExpiredDemo() {
           </Button>
         }
       >
-        <p className="text-body text-ink-muted">The message to sign is shown here in T4.</p>
+        <SignInStep
+          walletName="Phantom"
+          address={FIXTURE_WALLET_ADDRESS}
+          messageText={FIXTURE_SIGN_IN_MESSAGE}
+          phase="reviewing_message"
+          error={null}
+        />
       </BottomSheet>
     </div>
   );

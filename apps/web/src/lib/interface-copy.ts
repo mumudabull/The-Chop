@@ -106,10 +106,58 @@ export const TICKET_COPY = {
 export const SESSION_COPY = {
   expiredTitle: "Your session ended",
   expiredBody: "Sign the message again to continue. Your order draft is kept.",
+  // [Proposed] shown when chop-api or Imperial refused the session before its expiry time.
+  rejectedBody: "Imperial no longer accepts this session. Sign the message again to continue.",
   signAgain: "Sign again",
+  notNow: "Not now",
+  signInAgain: "Sign in again",
   signInFailedTitle: "Sign-in did not complete",
   signInThrottled: (seconds: number): string =>
     `Too many sign-in attempts. Try again in ${formatSeconds(seconds)}.`,
+} as const;
+
+/**
+ * Wallet connect and sign-in copy (2.4 e, T4). The two security lines are the passdown's wording; the rest is
+ * [Proposed] for owner review.
+ */
+export const SIGN_IN_COPY = {
+  connectTitle: "Connect a wallet",
+  connectDescription: "Choose a Solana wallet. You sign one message to start a session.",
+  privateKeyNotice: "The Chop never asks for your private key or seed phrase.",
+  noWalletsTitle: "No Solana wallet found",
+  noWalletsBody:
+    "Install a Solana wallet such as Phantom, Solflare or Backpack in this browser, then reload this page.",
+  walletListLabel: "Wallets in this browser",
+  openingWallet: (walletName: string): string => `Waiting for ${walletName}`,
+  signInTitle: "Sign in with your wallet",
+  signInDescription: "Your wallet will ask you to sign the message below.",
+  messageLabel: "Message to sign",
+  messageNotTransaction: "This is a message, not a transaction. It costs nothing.",
+  sessionScope: "Your session lives in this tab only. Reloading or closing the tab signs you out.",
+  preparingMessage: "Preparing the message",
+  signMessage: "Sign message",
+  waitingForSignature: "Waiting for your wallet",
+  signingIn: "Signing in",
+  useAnotherWallet: "Use another wallet",
+  tryAgain: "Try again",
+  walletDeclined: "Your wallet did not sign the message. Nothing was sent.",
+  walletNoAccount:
+    "This wallet did not share a Solana account. Unlock it or add an account, then try again.",
+  walletCannotSign: "This wallet cannot sign messages, so it cannot be used to sign in.",
+  walletAlteredMessage:
+    "The wallet changed the message before signing it, so the signature cannot be used to sign in.",
+  walletSaid: (walletMessage: string): string => `Your wallet said: ${walletMessage}`,
+} as const;
+
+/** Account menu copy (2.4 e: address, profile, disconnect). [Proposed] wording. */
+export const ACCOUNT_MENU_COPY = {
+  openMenu: (shortAddress: string): string => `Account ${shortAddress}`,
+  walletAddress: "Wallet address",
+  copyAddress: "Copy address",
+  idleUsdc: "Idle USDC",
+  idleUsdcCaption: "Across profiles 0 to 5. Collateral in open positions is not included.",
+  balancesUnavailable: "Balance unavailable right now",
+  disconnect: "Disconnect",
 } as const;
 
 /** Rewards copy (2.4 d and 2.8). */

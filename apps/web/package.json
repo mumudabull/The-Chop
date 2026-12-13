@@ -11,14 +11,21 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
-    "audit:a11y": "node scripts/audit-dev-gallery.mjs"
+    "audit:a11y": "node scripts/audit-dev-gallery.mjs",
+    "e2e:sign-in": "node scripts/e2e-wallet-sign-in.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.1",
+    "@solana/wallet-standard-features": "1.5.0",
+    "@wallet-standard/app": "1.1.1",
+    "@wallet-standard/base": "1.1.1",
+    "@wallet-standard/features": "1.1.1",
+    "bs58": "6.0.0",
     "lucide-react": "1.90.0",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

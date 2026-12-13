@@ -1,13 +1,14 @@
 <!--
   File: apps/chop-api/README.md
   Purpose: what chop-api serves (routes, response fields, freshness states), how its Imperial market-data cache
-  works, how to configure, run and load-test it, and the open items that affect it.
+  and wallet sign-in pass-through work, how to configure, run and load-test it, and the open items that affect it.
 -->
 
 # @the-chop/chop-api
 
 The Chop's backend. Since T3 it is a cached market-data proxy: the browser reads market data from chop-api, and
-chop-api talks to Imperial at a fixed rate no matter how many visitors are online. Trading pass-through starts at T4.
+chop-api talks to Imperial at a fixed rate no matter how many visitors are online. Since T4 it also passes wallet
+sign-in through to Imperial and forwards the user's JWT on signed reads, without keeping or logging it.
 
 ## How the cache works
 
@@ -35,6 +36,10 @@ All responses are JSON. Errors use `{ "error": { "code", "message" } }`.
 | `GET /v1/prices`               | `{ status, prices }`: symbol, mark, 24h change, bid, ask, source, observed time. ETag. `?symbols=BTC,ETH` (up to 50) filters.                                                                                                                                |
 | `GET /v1/markets/:symbol`      | `{ status, market }`. 404 `MARKET_NOT_FOUND`, 400 `INVALID_SYMBOL`, 503 while the list is loading.                                                                                                                                                           |
 | `GET /v1/markets/:symbol/halt` | `{ halt }`: `halted`, `planned`, `warehoused`, `failover`, `haltedSince`, `observedAt`, `stale`. 503 `UPSTREAM_RATE_LIMITED` with `Retry-After` when the budget is spent and no earlier answer exists.                                                       |
+| `GET /v1/auth/nonce`           | `{ nonce, messagePrefix, validForSeconds }`: a Unix-millisecond nonce from chop-api's clock for the message `imperial:mobile-connect:{wallet}:{nonce}`. `no-store`.                                                                                          |
+| `POST /v1/auth/sign-in`        | Body `{ wallet, message, signature }` (base58 ed25519). Checked locally (wallet, exact message, nonce age, signature), then `/mobile/connect` and `/mobile/exchange`. `{ session: { wallet, jwt, expiresAt } }`, `no-store`. Codes below.                    |
+| `POST /v1/auth/sign-out`       | `Authorization: Bearer <jwt>`, body `{ wallet }`. Calls `/mobile/revoke`. `{ status: "revoked" }`, or `"already_invalid"` when Imperial no longer accepted the JWT.                                                                                          |
+| `GET /v1/account/balances`     | `Authorization: Bearer <jwt>`, `?wallet=`. `{ wallet, profiles: [{ profileIndex, usdcBaseUnits }], totalIdleUsdcBaseUnits }` from `/mobile/balances`. 401 `SESSION_INVALID` when Imperial refuses the JWT.                                                   |
 
 Market fields: `symbol`, `marketId`, `markPrice`, `dailyPriceChangePercent`, `bestBid`, `bestAsk`, `priceSource`
 (`stream` or `rest`), `priceObservedAt`, `fundingRateHourlyPercent` (Imperial's own), `referenceFundingRateHourlyPercent`,
@@ -56,11 +61,29 @@ client from those timestamps (or read from `/health`), so list bodies stay cache
 
 Every visitor IP is limited to `CHOP_API_RATE_LIMIT_PER_MINUTE` requests a minute (default 300; 429 `RATE_LIMITED`).
 
+### Sign-in error codes
+
+`INVALID_SIGN_IN_REQUEST`, `INVALID_WALLET`, `INVALID_SIGNATURE`, `SIGN_IN_MESSAGE_MISMATCH`, `SIGN_IN_MESSAGE_EXPIRED`,
+`SIGN_IN_MESSAGE_NOT_YET_VALID` (400) and `SIGNATURE_MISMATCH` (401) are refused before Imperial is called.
+`SIGN_IN_REJECTED` (401) is Imperial's opaque 401, `SIGN_IN_REFUSED` (400) carries Imperial's 400 reason verbatim,
+`SIGN_IN_INCOMPLETE` (502) means the connect code was issued but not redeemed (sign a new message). `RATE_LIMITED`
+(429, per visitor), `SIGN_IN_BUSY` (503, global budget) and `UPSTREAM_RATE_LIMITED` (429, Imperial) carry
+`Retry-After`. Neither POST is retried: the nonce and the connect code are single-use.
+
+### Session handling
+
+The JWT is returned once, in the sign-in body, and afterwards only travels in the `Authorization` header of a
+signed call. chop-api never stores, caches or logs it: Fastify's serializers omit headers and bodies, the logger
+redacts `authorization`, `jwt` and `session.jwt` paths, Imperial client errors are scrubbed of it, and
+`src/routes/auth.test.ts` runs a sign-in, a balances read and a sign-out at trace level and fails if the JWT appears in
+any log line. Sign-in shares the market-data `ImperialClient`, so its token bucket counts every unsigned call from
+this server's IP.
+
 ## Configuration
 
 Every variable is documented in `.env.example` and validated in `src/config/env.ts`. Startup fails if the planned
-Imperial traffic (2 s fallback polls plus the halt budget) would exceed 90% of Imperial's documented 600 requests a
-minute for one IP.
+unsigned Imperial traffic (2 s fallback polls, plus the halt budget, plus two calls per sign-in in the sign-in budget)
+would exceed 90% of Imperial's documented 600 requests a minute for one IP. Defaults: 30 + 240 + 2 x 25 = 320.
 
 ## Run and test
 
@@ -88,5 +111,12 @@ In a cloud sandbox behind an HTTP proxy, prefix live commands with `NODE_USE_ENV
   on 2026-12-12. Asking Imperial for a higher server limit (plan section 7, question 9) is still open.
 - **[Assumption]** One chop-api process (T13). The per-IP limit and caches are in memory; several processes would
   need a shared store.
+- **[Assumption]** Imperial counts unsigned `/mobile/connect` and `/mobile/exchange` calls against the server IP's
+  budget like other unsigned calls. With the defaults, 25 sign-ins a minute across all visitors fit; a launch spike
+  above that is answered `SIGN_IN_BUSY` with a wait. A higher server limit from Imperial would lift this.
+- **[Open]** Imperial applies `/mobile/revoke` after a short delay (seen live on 2026-12-13: from 0.2 s to over 8 s),
+  so a revoked JWT can still be accepted for a few seconds.
+- **[Open]** The spec's prose names the exchange field `expires_at`; its schema and the live API use `expiresAt`.
+  chop-api accepts `expiresAt` only.
 - Order books (`/armada/orderbook`) are not proxied yet; the stream's best bid and ask cover the board. The trade
   screen (T10) and order ticket (T6) will add them.
