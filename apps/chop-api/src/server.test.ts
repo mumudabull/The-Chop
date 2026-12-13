@@ -75,6 +75,8 @@ describe("chop-api server", () => {
     });
 
     expect(response.headers["access-control-allow-origin"]).toBe("https://snibbu.fun");
+    // The web app reads Retry-After on 429s; browsers hide it from cross-origin callers unless exposed.
+    expect(response.headers["access-control-expose-headers"]).toBe("Retry-After");
   });
 
   it("does not grant CORS to unknown origins", async () => {
