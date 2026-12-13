@@ -41,14 +41,32 @@ curl http://127.0.0.1:8787/health
 
 ## Scripts (run from the repository root)
 
-| Command             | Effect                                                   |
-| ------------------- | -------------------------------------------------------- |
-| `pnpm dev`          | Runs every app in watch mode.                            |
-| `pnpm build`        | Builds chop-api to `apps/chop-api/dist` and the web app. |
-| `pnpm typecheck`    | `tsc --noEmit` in every package.                         |
-| `pnpm lint`         | ESLint with zero warnings allowed.                       |
-| `pnpm test`         | Vitest suites (chop-api, imperial-client).               |
-| `pnpm format:check` | Prettier check (`pnpm format` rewrites files).           |
+| Command             | Effect                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`          | Runs every app in watch mode.                                                                               |
+| `pnpm build`        | Builds chop-api to `apps/chop-api/dist` and the web app, then verifies `/dev/ui` and fixtures are excluded. |
+| `pnpm typecheck`    | `tsc --noEmit` in every package.                                                                            |
+| `pnpm lint`         | ESLint with zero warnings allowed.                                                                          |
+| `pnpm test`         | Vitest suites (chop-api, imperial-client, web).                                                             |
+| `pnpm format:check` | Prettier check (`pnpm format` rewrites files).                                                              |
+
+## Design system and component gallery (U0)
+
+- Tokens live in `apps/web/src/app/globals.css`: the Section 4.3 colours, the passdown 2.3 type scale (`text-display`,
+  `text-title`, `text-heading`, `text-body`, `text-table`, `text-caption`, `text-price-lg`), radius (`rounded-card`,
+  `rounded-input`, `rounded-chip`, `rounded-full`), breakpoints `md` 768, `lg` 1024, `xl` 1280, `2xl` 1440, and no
+  shadows. Tailwind's default palette, sizes, radii and shadows are removed, so off-system classes do not resolve.
+- Primitives live in `apps/web/src/components/ui`. Interface copy from passdown 2.6 and 2.8 lives in
+  `apps/web/src/lib/interface-copy.ts`; compliance lines stay in `apps/web/src/lib/compliance-copy.ts`.
+- `pnpm dev`, then open http://localhost:3000/dev/ui for the gallery: tokens, every primitive, and every state from
+  passdown 2.6 rendered from fixtures. The route only exists under `next dev` (`page.dev.tsx` is a page extension
+  registered for the dev server only), and `apps/web/scripts/verify-build-excludes-dev.mjs` fails `pnpm build` if it
+  or its fixtures reach production output.
+- Code in `apps/web/src/dev` (gallery and fixtures) may only be imported from `src/dev` or a `.dev.tsx` route; ESLint
+  enforces this (`apps/web/eslint.dev-boundary.js`).
+- `pnpm --filter @the-chop/web audit:a11y` starts the dev server and runs axe on `/dev/ui` at 1440, 1280 and 390 wide.
+  It needs a Playwright Chromium (`pnpm --filter @the-chop/web exec playwright install chromium`, or set
+  `CHOP_CHROMIUM_EXECUTABLE_PATH`). Add `--screenshots <dir>` to save full-page captures. CI runs it as its own job.
 
 To run chop-api in production mode after building: `pnpm --filter @the-chop/chop-api start`.
 

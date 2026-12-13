@@ -6,10 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "next build",
+    "build": "next build && node scripts/verify-build-excludes-dev.mjs",
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --max-warnings=0"
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "audit:a11y": "node scripts/audit-dev-gallery.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.1",
@@ -19,6 +21,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@tailwindcss/postcss": "4.3.5",
     "@the-chop/eslint-config": "workspace:*",
     "@the-chop/tsconfig": "workspace:*",
@@ -26,7 +29,9 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
+    "playwright": "1.63.0",
     "tailwindcss": "4.3.5",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   }
 }
