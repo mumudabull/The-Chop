@@ -257,6 +257,17 @@ export function createHaltStatusTracker(dependencies: HaltTrackerDependencies): 
     }
   }
 
+  /**
+   * The entry after a refresh that failed or was throttled: the earlier answer is kept but marked stale, so the
+   * list shows it as an earlier answer instead of a current "No halt". A null answer means nothing is known yet.
+   */
+  function retainEarlierAnswer(knownHalt: HaltStatus | null): HaltCheckEntry {
+    if (knownHalt === null) {
+      return { state: "unavailable", halt: null };
+    }
+    return { state: "known", halt: knownHalt.stale ? knownHalt : { ...knownHalt, stale: true } };
+  }
+
   async function checkSymbol(symbol: string): Promise<void> {
     const abortController = new AbortController();
     inFlight.set(symbol, abortController);
@@ -285,19 +296,13 @@ export function createHaltStatusTracker(dependencies: HaltTrackerDependencies): 
         // Not this market's fault: check it again as soon as the pause ends.
         lastAttemptOutcomeAt.delete(symbol);
         const entries = new Map(snapshot.entries);
-        entries.set(symbol, {
-          state: knownHalt === null ? "unavailable" : "known",
-          halt: knownHalt,
-        });
+        entries.set(symbol, retainEarlierAnswer(knownHalt));
         publish({ entries, pausedUntilMonotonic: now + outcome.retryAfterMilliseconds });
         break;
       }
       case "failed":
         lastAttemptOutcomeAt.set(symbol, { at: now, succeeded: false });
-        setEntry(symbol, {
-          state: knownHalt === null ? "unavailable" : "known",
-          halt: knownHalt,
-        });
+        setEntry(symbol, retainEarlierAnswer(knownHalt));
         break;
     }
     pump();

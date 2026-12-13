@@ -157,7 +157,7 @@ describe("halt status tracker", () => {
     tracker.stop();
   });
 
-  it("retries a failed check after 30 s and keeps the earlier answer meanwhile", async () => {
+  it("retries a failed check after 30 s and keeps the earlier answer, marked stale, meanwhile", async () => {
     const { clock, tracker, routedFetch } = createTestTracker();
     tracker.start();
     tracker.setVisibleSymbols("table", ["BTC"]);
@@ -165,9 +165,18 @@ describe("halt status tracker", () => {
     routedFetch.setAnswer(() => jsonResponse(500, {}));
     await advanceInSteps(clock, HALT_CHECK_TIMING.refreshAfterMilliseconds + 5_000);
     expect(routedFetch.requestedPaths).toHaveLength(2);
-    expect(tracker.getSnapshot().entries.get("BTC")).toMatchObject({ state: "known" });
+    // The earlier answer is kept but marked stale, so it is not shown as a current "No halt".
+    expect(tracker.getSnapshot().entries.get("BTC")).toMatchObject({
+      state: "known",
+      halt: { symbol: "BTC", halted: false, stale: true },
+    });
     await advanceInSteps(clock, HALT_CHECK_TIMING.retryAfterFailureMilliseconds + 5_000);
     expect(routedFetch.requestedPaths).toHaveLength(3);
+
+    // A successful check replaces the stale answer with a fresh one.
+    routedFetch.setAnswer(answerClear);
+    await advanceInSteps(clock, HALT_CHECK_TIMING.retryAfterFailureMilliseconds + 5_000);
+    expect(tracker.getSnapshot().entries.get("BTC")?.halt?.stale).toBe(false);
     tracker.stop();
   });
 
