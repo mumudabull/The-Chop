@@ -24,9 +24,13 @@ export interface TooltipProps {
   readonly className?: string;
 }
 
+/**
+ * The 8px offset is padding on the positioned wrapper, not a margin, so the gap between trigger and bubble
+ * is part of the hover area and the pointer can move onto the tooltip without it closing (WCAG 1.4.13).
+ */
 const SIDE_CLASS_NAMES: Readonly<Record<TooltipSide, string>> = {
-  top: "bottom-full mb-2",
-  bottom: "top-full mt-2",
+  top: "bottom-full pb-2",
+  bottom: "top-full pt-2",
 };
 
 export function Tooltip({ content, children, side = "top", className }: TooltipProps) {
@@ -73,15 +77,19 @@ export function Tooltip({ content, children, side = "top", className }: TooltipP
       {children({ "aria-describedby": tooltipId })}
       {/* Always rendered so aria-describedby resolves; hidden visually until hover or focus. */}
       <span
-        id={tooltipId}
-        role="tooltip"
         className={joinClassNames(
-          "absolute left-1/2 z-20 w-max max-w-64 -translate-x-1/2 rounded-chip border border-ink-muted bg-surface px-2 py-1 text-caption text-ink",
+          "absolute left-1/2 z-20 w-max max-w-64 -translate-x-1/2",
           SIDE_CLASS_NAMES[side],
           isVisible ? "block" : "hidden",
         )}
       >
-        {content}
+        <span
+          id={tooltipId}
+          role="tooltip"
+          className="block rounded-chip border border-ink-muted bg-surface px-2 py-1 text-caption text-ink"
+        >
+          {content}
+        </span>
       </span>
     </span>
   );

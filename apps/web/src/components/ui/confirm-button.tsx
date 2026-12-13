@@ -48,12 +48,16 @@ export function ConfirmButton({
 }: ConfirmButtonProps) {
   const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
   const intervalRef = useRef<number | undefined>(undefined);
+  // Deadline of the current arming window. The click handler checks it directly, so a delayed timer
+  // (background-tab throttling, a busy main thread) can never let a late second press confirm.
+  const armedUntilMsRef = useRef<number | null>(null);
   const isArmed = secondsRemaining !== null;
   const descriptionId = useId();
 
   function disarm(): void {
     window.clearInterval(intervalRef.current);
     intervalRef.current = undefined;
+    armedUntilMsRef.current = null;
     setSecondsRemaining(null);
   }
 
@@ -63,19 +67,27 @@ export function ConfirmButton({
     };
   }, []);
 
+  function arm(): void {
+    window.clearInterval(intervalRef.current);
+    // The countdown is derived from a fixed deadline so a throttled background tab cannot stretch the window.
+    const armedUntilMs = Date.now() + confirmWindowSeconds * 1000;
+    armedUntilMsRef.current = armedUntilMs;
+    setSecondsRemaining(confirmWindowSeconds);
+    intervalRef.current = window.setInterval(() => {
+      const remainingSeconds = Math.ceil((armedUntilMs - Date.now()) / 1000);
+      if (remainingSeconds <= 0) {
+        disarm();
+      } else {
+        setSecondsRemaining(remainingSeconds);
+      }
+    }, 250);
+  }
+
   function handlePress(): void {
-    if (!isArmed) {
-      // The countdown is derived from a fixed deadline so a throttled background tab cannot stretch the window.
-      const armedUntilMs = Date.now() + confirmWindowSeconds * 1000;
-      setSecondsRemaining(confirmWindowSeconds);
-      intervalRef.current = window.setInterval(() => {
-        const remainingSeconds = Math.ceil((armedUntilMs - Date.now()) / 1000);
-        if (remainingSeconds <= 0) {
-          disarm();
-        } else {
-          setSecondsRemaining(remainingSeconds);
-        }
-      }, 250);
+    const armedUntilMs = armedUntilMsRef.current;
+    // A press after the deadline counts as a new first press, even if the timer has not caught up yet.
+    if (armedUntilMs === null || Date.now() >= armedUntilMs) {
+      arm();
       return;
     }
     disarm();
