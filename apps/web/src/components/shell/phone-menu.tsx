@@ -3,7 +3,8 @@
 // File: apps/web/src/components/shell/phone-menu.tsx
 // Purpose: menu button and bottom sheet for layouts under 1024px wide (passdown 2.2: "Transparency lives in
 // the account/menu sheet" on phones). Lists the destinations that are not bottom tabs and holds the account
-// control from wallet sign-in (T4). Built on the U0 BottomSheet, so focus is trapped while open, Escape
+// control from wallet sign-in (T4) and, when signed in, the profile balance with Deposit and Withdraw (T5).
+// Built on the U0 BottomSheet, so focus is trapped while open, Escape
 // closes it and focus returns to the menu button. Following a link closes the sheet.
 
 import { Menu } from "lucide-react";
@@ -11,6 +12,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { AccountControl } from "@/components/auth/account-control";
+import { HeaderFunds } from "@/components/funds/header-funds";
 import { IconButton } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/dialog";
 import { joinClassNames } from "@/lib/class-names";
@@ -42,6 +44,13 @@ export function PhoneMenu({ className }: PhoneMenuProps) {
             placement="phone-menu"
             className="flex"
             onBeforeAction={() => {
+              setIsOpen(false);
+            }}
+          />
+          <HeaderFunds
+            placement="phone-menu"
+            className="flex border-b pb-4"
+            onBeforeOpen={() => {
               setIsOpen(false);
             }}
           />

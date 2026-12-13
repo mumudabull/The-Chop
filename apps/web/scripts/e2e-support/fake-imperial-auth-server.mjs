@@ -3,8 +3,10 @@
 // runs in CI without network access or real accounts. It enforces what Imperial documents: the exact
 // `imperial:mobile-connect:{wallet}:{nonce}` message, a real ed25519 signature check, a fresh single-use nonce, a
 // single-use 5-minute connect code, Bearer JWTs that can be revoked, and balances only for a live JWT. It also
-// answers the market list (empty) so chop-api starts cleanly. Records every request for the test's assertions.
-// Never imported by the app; the web build does not include scripts/.
+// answers the market list (empty) so chop-api starts cleanly. Given a FundsLedger (e2e-support/fake-solana-funds.mjs),
+// it also answers the deposit and withdraw endpoints (T5): POST /deposit/build-tx (session required, as chop-api
+// sends it), GET /armada/margin (an empty Cross account) and the profiles list, and balances come from the ledger.
+// Records every request for the test's assertions. Never imported by the app; the web build does not include scripts/.
 
 import { createPublicKey, randomBytes, verify } from "node:crypto";
 import { createServer } from "node:http";
@@ -66,11 +68,29 @@ function verifySignature(wallet, message, signature) {
   }
 }
 
+/** An empty Cross margin account, as Imperial answers GET /armada/margin for a wallet with no collateral. */
+const EMPTY_CROSS_MARGIN = {
+  primeBound: false,
+  collateralUsd: 0,
+  debtUsd: 0,
+  effectiveCollateralUsd: 0,
+  liquidationPending: false,
+  openPositions: 0,
+  freeCollateralUsd: 0,
+  withdrawableNowUsd: 0,
+  withdrawableTotalUsd: 0,
+  heldProfitUsd: null,
+  profitAvailableAt: null,
+  profitFullyAvailableAt: null,
+};
+
 /**
  * Starts the fake on 127.0.0.1:`port`. Returns controls the test uses: the request log, the issued and revoked
- * JWTs, and setters for the next session's lifetime and for revoking a JWT out of band.
+ * JWTs, and setters for the next session's lifetime and for revoking a JWT out of band. `options.fundsLedger`
+ * turns on the deposit and withdraw endpoints.
  */
-export async function startFakeImperial(port) {
+export async function startFakeImperial(port, options = {}) {
+  const fundsLedger = options.fundsLedger ?? null;
   const requests = [];
   const usedNonces = new Set();
   const connectCodes = new Map();
@@ -82,6 +102,21 @@ export async function startFakeImperial(port) {
   const readBearer = (request) => {
     const match = /^Bearer (.+)$/.exec(request.headers.authorization ?? "");
     return match === null ? null : match[1];
+  };
+
+  /** The live session for a Bearer token, or the 401 body Imperial answers. */
+  const readSession = (bearer) => {
+    if (bearer === null) {
+      return { error: "Missing Authorization header" };
+    }
+    if (revokedJwts.has(bearer)) {
+      return { error: "JWT has been revoked" };
+    }
+    const session = liveJwts.get(bearer);
+    if (session === undefined || session.expiresAt * 1000 < Date.now()) {
+      return { error: "Invalid JWT: InvalidToken" };
+    }
+    return { session };
   };
 
   const server = createServer((request, response) => {
@@ -141,24 +176,51 @@ export async function startFakeImperial(port) {
           return sendJson(response, 200, { jwt, expiresAt });
         }
         case "GET /api/v1/mobile/balances": {
-          if (bearer === null) {
-            return sendJson(response, 401, { error: "Missing Authorization header" });
-          }
-          if (revokedJwts.has(bearer)) {
-            return sendJson(response, 401, { error: "JWT has been revoked" });
-          }
-          const session = liveJwts.get(bearer);
-          if (session === undefined || session.expiresAt * 1000 < Date.now()) {
-            return sendJson(response, 401, { error: "Invalid JWT: InvalidToken" });
+          const { session, error } = readSession(bearer);
+          if (session === undefined) {
+            return sendJson(response, 401, { error });
           }
           return sendJson(response, 200, {
             wallet: session.wallet,
             profiles: [0, 1, 2, 3, 4, 5].map((profileIndex) => ({
               profileIndex,
               profilePda: bs58.encode(randomBytes(32)),
-              usdc: 0,
+              usdc:
+                fundsLedger === null
+                  ? 0
+                  : fundsLedger.readProfileUsdc(session.wallet, profileIndex),
             })),
           });
+        }
+        case "GET /api/v1/armada/margin": {
+          if (fundsLedger === null) {
+            break;
+          }
+          return sendJson(response, 200, EMPTY_CROSS_MARGIN);
+        }
+        case "POST /api/v1/deposit/build-tx": {
+          if (fundsLedger === null) {
+            break;
+          }
+          const { session, error } = readSession(bearer);
+          if (session === undefined) {
+            return sendJson(response, 401, { error });
+          }
+          if (body?.wallet !== session.wallet) {
+            return sendJson(response, 403, { error: "Session does not belong to this wallet" });
+          }
+          if (body.mode !== "deposit" && body.mode !== "withdraw") {
+            return sendJson(response, 400, { error: "mode must be 'deposit' or 'withdraw'" });
+          }
+          if (
+            !Number.isInteger(body.profileIndex) ||
+            body.profileIndex < 0 ||
+            body.profileIndex > 5
+          ) {
+            return sendJson(response, 400, { error: "Invalid profile index" });
+          }
+          const built = fundsLedger.buildTransfer(body);
+          return sendJson(response, built.status, built.body);
         }
         case "POST /api/v1/mobile/revoke": {
           if (bearer === null || !liveJwts.has(bearer)) {
@@ -170,9 +232,24 @@ export async function startFakeImperial(port) {
           revokedJwts.add(bearer);
           return sendJson(response, 200, { success: true });
         }
-        default:
-          return sendJson(response, 404, { error: `fake Imperial has no route ${url.pathname}` });
+        default: {
+          const profilesMatch = /^\/api\/v1\/passthrough\/users\/([^/]+)\/profiles$/.exec(
+            url.pathname,
+          );
+          if (fundsLedger !== null && request.method === "GET" && profilesMatch !== null) {
+            return sendJson(response, 200, {
+              profiles: [0, 1, 2, 3, 4, 5].map((profileIndex) => ({
+                profileIndex,
+                profilePda: bs58.encode(randomBytes(32)),
+                excludedVenues: [],
+                marginMode: profileIndex === 0 ? "unified" : "isolated",
+                positionMode: "one_way",
+              })),
+            });
+          }
+        }
       }
+      return sendJson(response, 404, { error: `fake Imperial has no route ${url.pathname}` });
     })();
   });
 

@@ -4,8 +4,9 @@
 // Purpose: wires wallet sign-in into the app (T4). Holds the sign-in flow state, the chosen wallet and account,
 // and exposes actions (open connect, choose wallet, sign, re-sign, sign out) through context, so any button
 // (TopNav, "Connect wallet to trade", empty states) can start the flow. Renders the ConnectModal and the
-// SessionExpiredSheet once for the whole app. The JWT never passes through here: sign-in writes it straight into
-// the memory session store, and components only see the store's JWT-free snapshot.
+// SessionExpiredSheet once for the whole app. It also hands the connected wallet to the deposit and withdraw flow
+// (T5), which needs the wallet to sign a transaction. The JWT never passes through here: sign-in writes it straight
+// into the memory session store, and components only see the store's JWT-free snapshot.
 
 import type { WalletAccount } from "@wallet-standard/base";
 import {
@@ -60,6 +61,17 @@ export interface AuthContextValue {
   readonly dismissExpiredSheet: () => void;
   readonly reopenExpiredSheet: () => void;
   readonly signOut: () => void;
+  /**
+   * The connected wallet and account behind the current session, for signing a deposit or withdraw transaction
+   * (T5). Null when signed out, or when the wallet connection no longer matches the session's wallet.
+   */
+  readonly readSigningWallet: () => SigningWallet | null;
+}
+
+/** A wallet connection that can sign for the signed-in session. Live objects owned by the wallet extension. */
+export interface SigningWallet {
+  readonly signInWallet: SignInWallet;
+  readonly account: WalletAccount;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -362,6 +374,20 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
     });
   }, [signedInWallet, signOut]);
 
+  const readSigningWallet = useCallback((): SigningWallet | null => {
+    const snapshot = sessionStore.getSnapshot();
+    const signInWallet = walletRef.current;
+    const account = accountRef.current;
+    if (
+      snapshot.status !== "signed_in" ||
+      signInWallet === null ||
+      account?.address !== snapshot.wallet
+    ) {
+      return null;
+    }
+    return { signInWallet, account };
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
@@ -387,6 +413,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
         setIsExpiredSheetDismissed(false);
       },
       signOut,
+      readSigningWallet,
     }),
     [
       session,
@@ -402,6 +429,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }) {
       isExpiredSheetDismissed,
       nextGeneration,
       signOut,
+      readSigningWallet,
     ],
   );
 

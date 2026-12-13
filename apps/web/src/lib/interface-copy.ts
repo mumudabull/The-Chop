@@ -284,3 +284,107 @@ export const TRANSPARENCY_COPY = {
     "Shell Points rules and the weekly ledger will be published here when Rewards opens in preview.",
   ledgerNotLive: "Not published yet",
 } as const;
+
+/**
+ * Deposit and withdraw copy (T5). Notices, the fee row and the step and failure lines follow the UX/UI spec v1 section
+ * 3.4 and passdown v2 2.4 e; the rest is [Proposed] for owner review.
+ */
+export const FUNDS_COPY = {
+  depositTitle: "Deposit USDC",
+  withdrawTitle: "Withdraw USDC",
+  modeLabel: "Deposit or withdraw",
+  depositTab: "Deposit",
+  withdrawTab: "Withdraw",
+  toProfileLabel: "To profile",
+  fromProfileLabel: "From profile",
+  profileOption: (profileIndex: number): string => `Profile ${String(profileIndex)}`,
+  crossMode: "Cross",
+  isolatedMode: "Isolated",
+  amountLabel: "Amount",
+  amountShortcutsLabel: "Amount shortcuts",
+  walletBalance: (amountText: string): string => `Wallet balance ${amountText} USDC`,
+  walletBalanceUnavailable: "Wallet balance unavailable right now",
+  withdrawableNowLabel: "Withdrawable now",
+  equityLabel: "Equity",
+  equityCaption: "Profile USDC plus Cross margin equity. Isolated positions are not included.",
+  crossMarginUnavailable:
+    "Cross margin could not be read, so only the profile's own USDC is counted.",
+  quarterShare: "25%",
+  halfShare: "50%",
+  maximumShare: "Max",
+  usdcOnlyNotice: "Only USDC can be deposited here. Native SOL is not supported.",
+  profitHoldNotice: "Some realized profit can be held for a few hours before it can be withdrawn.",
+  heldProfitUntil: (amountText: string): string => `${amountText} USDC of profit is held until`,
+  heldProfitNoTime: (amountText: string): string => `${amountText} USDC of profit is held for now.`,
+  liquidationPending:
+    "This account is being liquidated. Withdrawals may be refused until it finishes.",
+  networkFeeLabel: "Network fee",
+  networkFeePaidByImperial: "Paid by Imperial",
+  networkFeePaidByWallet: "Paid from your wallet in SOL",
+  youWillSignLabel: "You will sign",
+  youWillSign: "One transaction in your wallet",
+  depositButton: (amountText: string): string => `Deposit ${amountText} USDC`,
+  withdrawButton: (amountText: string): string => `Withdraw ${amountText} USDC`,
+  depositButtonEmpty: "Deposit",
+  withdrawButtonEmpty: "Withdraw",
+  amountZero: "Enter an amount above zero.",
+  amountInvalid: "Enter an amount with up to 6 decimals.",
+  amountAboveWallet: (amountText: string): string =>
+    `That is more than your wallet holds (${amountText} USDC).`,
+  amountAboveWithdrawable: (amountText: string): string =>
+    `That is more than you can withdraw now (${amountText} USDC).`,
+  overviewLoading: "balances",
+  overviewFailedTitle: "Balances could not be loaded",
+  stepsLabel: "Progress",
+  stepPreparing: "Preparing the transaction",
+  stepConfirmInWallet: "Confirm in your wallet",
+  stepWaitingForSignature: (walletName: string): string =>
+    `Waiting for your signature in ${walletName}`,
+  stepSubmitting: "Submitting to Solana",
+  stepConfirming: "Waiting for Solana to confirm",
+  deposited: (amountText: string, profileIndex: number): string =>
+    `Deposited ${amountText} USDC to profile ${String(profileIndex)}`,
+  withdrew: (amountText: string, profileIndex: number): string =>
+    `Withdrew ${amountText} USDC from profile ${String(profileIndex)}`,
+  viewOnExplorer: "View on Solana Explorer",
+  signatureLabel: "Transaction signature",
+  done: "Done",
+  tryAgain: "Try again",
+  editAmount: "Edit amount",
+  declinedTitle: "You declined the signature in your wallet.",
+  declinedDetail: "Nothing was sent.",
+  notConfirmedTitle: "The transaction didn't confirm.",
+  notConfirmedExpiredDetail:
+    "Solana did not include it before it expired, so nothing was moved. You can try again.",
+  notConfirmedFailedDetail: "Solana processed it with an error, so nothing was moved.",
+  stillPendingTitle: "Solana has not confirmed the transaction yet.",
+  stillPendingDetail:
+    "It may still land. Check the explorer before trying again, so the same amount is not moved twice.",
+  outcomeUnknownDetail:
+    "The answer from Solana was lost. The Chop is following the transaction by its signature and will not send it again.",
+  refusedTitle: "Imperial did not accept this request",
+  buildFailedTitle: "The transaction could not be prepared",
+  submitFailedTitle: "The transaction was not sent",
+  cannotSignTransactions:
+    "This wallet cannot sign this kind of transaction. Use a wallet such as Phantom, Solflare or Backpack.",
+  transactionAltered:
+    "Your wallet changed the transaction before signing it, so it was not sent. Nothing was moved. Turn off any wallet setting that adds fees or instructions, then try again.",
+  walletNotConnected:
+    "Your wallet is no longer connected to this page. Sign in again, then try again.",
+  sessionEnded: "Your session ended. Sign the message again, then try again.",
+  signedTooLate:
+    "The transaction expired while it waited for your signature, so it was not sent. Nothing was moved.",
+  walletWouldPayFee:
+    "Imperial prepared a transaction that would charge your wallet the network fee, so it was not sent to your wallet. Nothing was moved.",
+  walletSaid: (walletMessage: string): string => `Your wallet said: ${walletMessage}`,
+  headerBalanceLabel: (profileIndex: number): string => `Profile ${String(profileIndex)}`,
+  headerBalanceUnavailable: "Balance unavailable",
+  headerDepositButton: "Deposit",
+  headerWithdrawButton: "Withdraw",
+  headerBalanceDescription:
+    "Idle USDC in the selected profile. Collateral in open positions is not included.",
+  headerBalanceGroupLabel: "Profile balance and transfers",
+  headerTransferInProgress: "Transfer in progress",
+  headerTransferFinished: "Transfer finished",
+  headerTransferNeedsAttention: "Transfer not completed",
+} as const;

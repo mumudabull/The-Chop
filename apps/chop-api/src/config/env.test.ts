@@ -146,4 +146,30 @@ describe("loadConfig", () => {
       }),
     ).toThrow(/CHOP_API_IMPERIAL_BASE_URL/);
   });
+
+  it("applies the deposit and withdraw defaults and parses overrides", () => {
+    expect(loadConfig({}).funds).toEqual({
+      solanaRpcUrl: "https://api.mainnet-beta.solana.com",
+      transferRequestsPerVisitorPerMinute: 20,
+    });
+    expect(
+      loadConfig({
+        CHOP_API_SOLANA_RPC_URL: "http://127.0.0.1:8899",
+        CHOP_API_TRANSFERS_PER_VISITOR_PER_MINUTE: "6",
+      }).funds,
+    ).toEqual({ solanaRpcUrl: "http://127.0.0.1:8899", transferRequestsPerVisitorPerMinute: 6 });
+    expect(() => loadConfig({ CHOP_API_SOLANA_RPC_URL: "ws://127.0.0.1:8900" })).toThrow(
+      /CHOP_API_SOLANA_RPC_URL/,
+    );
+  });
+
+  it("requires an https Solana RPC URL in production", () => {
+    expect(() =>
+      loadConfig({
+        NODE_ENV: "production",
+        CHOP_API_ALLOWED_ORIGINS: "https://snibbu.fun",
+        CHOP_API_SOLANA_RPC_URL: "http://127.0.0.1:8899",
+      }),
+    ).toThrow(/CHOP_API_SOLANA_RPC_URL/);
+  });
 });

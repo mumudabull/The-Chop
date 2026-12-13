@@ -41,6 +41,26 @@ All responses are JSON. Errors use `{ "error": { "code", "message" } }`.
 | `POST /v1/auth/sign-out`       | `Authorization: Bearer <jwt>`, body `{ wallet }`. Calls `/mobile/revoke`. `{ status: "revoked" }`, or `"already_invalid"` when Imperial no longer accepted the JWT.                                                                                          |
 | `GET /v1/account/balances`     | `Authorization: Bearer <jwt>`, `?wallet=`. `{ wallet, profiles: [{ profileIndex, usdcBaseUnits }], totalIdleUsdcBaseUnits }` from `/mobile/balances`. 401 `SESSION_INVALID` when Imperial refuses the JWT.                                                   |
 
+### Deposit and withdraw (T5)
+
+Every funds route needs `Authorization: Bearer <jwt>` and the matching `wallet`, answers `no-store`, and first checks
+the session against `/mobile/balances` (wallet match) so nobody without the wallet's session can use up its
+sponsored transactions. Amounts are USDC base units (6 decimals); profiles are 0 to 5.
+
+| Route                                | Behaviour                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/funds/overview`             | `?wallet=&profileIndex=`. `{ wallet, profileIndex, profiles[6] { profileIndex, name, marginMode, idleUsdcBaseUnits }, walletUsdc, crossMargin }`. Balances are required; the wallet's USDC (Solana RPC) and the Cross margin (`/armada/margin`) degrade to `{ status: "unavailable", message }`.                              |
+| `POST /v1/funds/transfers`           | Body `{ wallet, mode: "deposit" \| "withdraw", profileIndex, amountBaseUnits }`. Calls `/deposit/build-tx` once with the session, decodes the transaction, requires the wallet as a signer with an empty slot and every other signature valid. `{ transaction, transactionVersion, feePaidBy, submitBeforeMilliseconds }`.    |
+| `POST /v1/funds/transfers/submit`    | Body `{ wallet, transaction }` (base64, wallet-signed). Only a transaction chop-api built for this wallet in the last 3 minutes, with every signature valid, is sent, once, with preflight. 200 `submitted` or `already_submitted`; 202 `outcome_unknown` when Solana's answer was lost (follow the signature, never resend). |
+| `GET /v1/funds/transfers/:signature` | `?wallet=`. `{ signature, state: "pending" \| "confirmed" \| "failed" \| "expired", mode, profileIndex, amountBaseUnits }`. `expired` only after the blockhash is invalid and a second status read still does not see the transaction. Kept 30 minutes.                                                                       |
+
+Funds error codes: `TRANSFER_REFUSED` (422, Imperial's refusal text verbatim), `TRANSFER_NOT_BUILT` (502 or 504),
+`UNEXPECTED_TRANSACTION` (502, Imperial's transaction failed chop-api's checks), `TRANSFER_NOT_FOUND` (409, not built
+here, expired or another wallet's), `INVALID_TRANSACTION` (400), `SIGNATURE_INVALID` and `TRANSACTION_REJECTED` (422,
+the second carries Solana's preflight reason), `SOLANA_RATE_LIMITED` (429), `SOLANA_UNAVAILABLE` (502), and the
+session codes `MISSING_SESSION`, `SESSION_INVALID`, `SESSION_WALLET_MISMATCH` (401). The two POST routes are limited
+to `CHOP_API_TRANSFERS_PER_VISITOR_PER_MINUTE` (default 20) per visitor. Nothing that moves funds is ever retried.
+
 Market fields: `symbol`, `marketId`, `markPrice`, `dailyPriceChangePercent`, `bestBid`, `bestAsk`, `priceSource`
 (`stream` or `rest`), `priceObservedAt`, `fundingRateHourlyPercent` (Imperial's own), `referenceFundingRateHourlyPercent`,
 `volume24hUsd`, `openInterest` (base units), `maxLeverage`, `crossMaxLeverage`, `reduceOnly`, `priceDecimals`,
@@ -116,6 +136,17 @@ In a cloud sandbox behind an HTTP proxy, prefix live commands with `NODE_USE_ENV
   above that is answered `SIGN_IN_BUSY` with a wait. A higher server limit from Imperial would lift this.
 - **[Open]** Imperial applies `/mobile/revoke` after a short delay (seen live on 2026-12-13: from 0.2 s to over 8 s),
   so a revoked JWT can still be accepted for a few seconds.
+- **[Open]** `/deposit/cosign-tx` appears only in the spec's prose, not as a path; chop-api does not use it, and it
+  does not use build-tx's `feePayer` option, so every transfer is sponsored by Imperial.
+- **[Assumption]** USDC mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (Solana mainnet), used for the wallet's
+  USDC balance only; Imperial chooses the mint inside the transactions it builds.
+- **[Assumption]** A sponsored build comes back with every signer except the wallet already signed (the spec's 200
+  description says Imperial "has signed as sponsor"). chop-api refuses anything else as `UNEXPECTED_TRANSACTION`.
+- **[Open]** The production Solana RPC provider (`CHOP_API_SOLANA_RPC_URL`). The default public mainnet endpoint is
+  rate-limited and meant for development.
+- **[Assumption]** The transfer registry (builds and submitted signatures) is in memory, like the other caches: a
+  restart forgets transfers in flight, which then cannot be submitted (the user builds again) or followed (the
+  explorer link still works).
 - **[Open]** The spec's prose names the exchange field `expires_at`; its schema and the live API use `expiresAt`.
   chop-api accepts `expiresAt` only.
 - Order books (`/armada/orderbook`) are not proxied yet; the stream's best bid and ask cover the board. The trade
