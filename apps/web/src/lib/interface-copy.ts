@@ -176,3 +176,111 @@ export const DATA_LABEL_COPY = {
   gain: "gain",
   loss: "loss",
 } as const;
+
+/** App shell copy (passdown 2.2 and 2.9 U1): skip link, navigation landmarks and the phone menu sheet. */
+export const SHELL_COPY = {
+  skipToContent: "Skip to content",
+  wordmark: "The Chop",
+  wordmarkByline: "by Snibbu",
+  primaryNavigationLabel: "Primary",
+  phoneTabsLabel: "Sections",
+  openMenu: "Open menu",
+  menuTitle: "Menu",
+  footerNavigationLabel: "Footer",
+  snibbuSiteLink: "snibbu.fun",
+  snibbuXLink: "Snibbu on X",
+  opensInNewTab: "(opens in a new tab)",
+} as const;
+
+/**
+ * DataChip copy (passdown 2.5: Live, Delayed, Fallback, Offline, Rate-limited; shows source and age).
+ * [Proposed] sentences beyond the state names; the passdown names the states without wording. Footer copy
+ * describes the source without naming the venue (passdown 2.10 item 9).
+ */
+export const DATA_CHIP_COPY = {
+  chipPrefix: "Data",
+  stateLabels: {
+    live: "Live",
+    fallback: "Fallback",
+    delayed: "Delayed",
+    rate_limited: "Rate-limited",
+    offline: "Offline",
+    checking: "Checking",
+  },
+  sourceLabels: {
+    stream: "Live price stream",
+    rest: "Market list polling",
+  },
+  sourceHeading: "Source",
+  pricesUpdatedHeading: "Prices updated",
+  marketsHeading: "Markets",
+  live: (ageText: string): string => `Prices are streaming. Last update ${ageText} ago.`,
+  fallback: (ageText: string): string =>
+    `The live stream is down. Prices refresh from the market list. Last update ${ageText} ago.`,
+  delayed: (ageText: string): string =>
+    `Prices are older than expected. Last update ${ageText} ago.`,
+  rateLimitedWithoutWait: "Requests are slowed. Prices update less often.",
+  offline: "No current prices.",
+  checking: "Checking market data.",
+  notConfigured: "The market data service is not set up for this site.",
+  serviceUnreachable: "The Chop's data service cannot be reached.",
+  retryingIn: (seconds: number): string =>
+    `Retrying in ${String(Math.max(1, Math.ceil(seconds)))}s.`,
+  stateAnnouncement: (stateLabel: string): string => `Market data: ${stateLabel}`,
+} as const;
+
+/** Placeholder copy for routes whose screens are built by later tasks (passdown 2.9). */
+export const PLACEHOLDER_COPY = {
+  notBuiltYet: "Not built yet",
+  boardTitle: "Board",
+  tradeTitle: "Trade",
+  tradeDescription: (symbol: string): string =>
+    `The trade terminal for ${symbol} is not built yet. It will show the chart, the order ticket and your positions for this market.`,
+  portfolioTitle: "Portfolio",
+  portfolioDescription:
+    "Positions, open orders, history and risk guardrails will appear here after wallet sign-in is built.",
+  rewardsTitle: "Rewards",
+  rewardsDescription:
+    "Imperial Points and Snibbu Shell Points will appear here, kept separate. Rewards ship in preview first.",
+  notFoundTitle: "Page not found",
+  notFoundDescription: "This page does not exist. Check the address or go back to the Board.",
+  backToBoard: "Go to the Board",
+} as const;
+
+/**
+ * Transparency page copy (passdown 1.4 item 7 and 2.2). [Proposed] wording; sections without a live
+ * source say so plainly instead of showing invented numbers.
+ */
+export const TRANSPARENCY_COPY = {
+  title: "Transparency",
+  introduction:
+    "What The Chop reads, where it reads it from, and when it was last updated. Values on this page come from the source at the time shown.",
+  dataSourcesHeading: "Market data",
+  dataSourcesDescription:
+    "Prices and the market list come from Imperial through The Chop's data service, which reports how fresh they are.",
+  stateRow: "Status",
+  sourceRow: "Price source",
+  pricesUpdatedRow: "Prices updated",
+  marketListUpdatedRow: "Market list updated",
+  marketCountRow: "Markets listed",
+  streamRow: "Live stream",
+  streamConnected: "Connected",
+  streamDisconnected: "Not connected",
+  feesHeading: "Fees",
+  feesDescription:
+    "Every order will show Imperial's fee and The Chop's builder fee as separate lines before you submit.",
+  imperialFeeRow: "Imperial fee",
+  builderFeeRow: "The Chop builder fee",
+  builderFeesCollectedRow: "Builder fees collected",
+  feesNotLive: "Shown when trading opens",
+  custodyHeading: "What The Chop does not do",
+  custodyStatements: [
+    "The Chop never holds your funds. Deposits and positions live on Imperial.",
+    "The Chop never asks for your private key or seed phrase.",
+    "The Chop does not rank traders by profit.",
+  ],
+  ledgerHeading: "Shell Points ledger",
+  ledgerDescription:
+    "Shell Points rules and the weekly ledger will be published here when Rewards opens in preview.",
+  ledgerNotLive: "Not published yet",
+} as const;

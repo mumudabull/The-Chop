@@ -1,10 +1,11 @@
 // File: apps/web/next.config.ts
-// Purpose: Next.js build and runtime configuration for The Chop front end: deployment base path, the chop-api
-// origin check, baseline security headers, and the development-only page extension that keeps /dev/ui out of
-// production builds.
+// Purpose: Next.js build and runtime configuration for The Chop front end: deployment base path, the
+// chop-api address check, baseline security headers, and the development-only page extension that keeps
+// /dev/ui out of production builds.
 
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants";
+import { describeChopApiBaseUrlProblem } from "./src/lib/chop-api/chop-api-config";
 
 /**
  * Reads and validates CHOP_WEB_BASE_PATH at build time.
@@ -26,36 +27,24 @@ function resolveBasePath(rawBasePath: string | undefined): string {
 }
 
 /**
- * Validates NEXT_PUBLIC_CHOP_API_URL at build time (the browser bundle inlines it). Empty is allowed: sign-in then
- * says the server is not set up (src/lib/chop-api/chop-api-origin.ts). When set it must be an origin only, and a
- * production build requires https, because the session JWT travels to that origin.
+ * Fails the build or dev server start when NEXT_PUBLIC_CHOP_API_URL is set but malformed. Leaving it
+ * empty is allowed: the DataChip then says the data service is not set up and sign-in says the server is
+ * not set up, instead of calling anything. The value is inlined into browser bundles, so it is an origin
+ * only and never carries credentials. A production build requires https, because the wallet session JWT
+ * travels to that origin.
  */
-function validateChopApiOrigin(rawOrigin: string | undefined, isProductionBuild: boolean): void {
-  const origin = rawOrigin?.trim() ?? "";
-  if (origin === "") {
+function validateChopApiBaseUrl(rawBaseUrl: string | undefined, isProductionBuild: boolean): void {
+  const trimmedBaseUrl = rawBaseUrl?.trim() ?? "";
+  if (trimmedBaseUrl === "") {
     return;
   }
-  let parsed: URL;
-  try {
-    parsed = new URL(origin);
-  } catch {
-    throw new Error(`NEXT_PUBLIC_CHOP_API_URL is not a URL: "${origin}"`);
+  const problem = describeChopApiBaseUrlProblem(trimmedBaseUrl);
+  if (problem !== null) {
+    throw new Error(`NEXT_PUBLIC_CHOP_API_URL ${problem}; got "${trimmedBaseUrl}"`);
   }
-  if (
-    (parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
-    parsed.username !== "" ||
-    parsed.password !== "" ||
-    parsed.pathname !== "/" ||
-    parsed.search !== "" ||
-    parsed.hash !== ""
-  ) {
+  if (isProductionBuild && new URL(trimmedBaseUrl).protocol !== "https:") {
     throw new Error(
-      `NEXT_PUBLIC_CHOP_API_URL must be an http(s) origin only (no path, query, hash or credentials); got "${origin}"`,
-    );
-  }
-  if (isProductionBuild && parsed.protocol !== "https:") {
-    throw new Error(
-      `NEXT_PUBLIC_CHOP_API_URL must use https in a production build; got "${origin}"`,
+      `NEXT_PUBLIC_CHOP_API_URL must use https in a production build; got "${trimmedBaseUrl}"`,
     );
   }
 }
@@ -81,11 +70,14 @@ const PRODUCTION_PAGE_EXTENSIONS = ["tsx", "ts"];
  */
 export default function createNextConfig(phase: string): NextConfig {
   const isDevelopmentServer = phase === PHASE_DEVELOPMENT_SERVER;
-  validateChopApiOrigin(process.env.NEXT_PUBLIC_CHOP_API_URL, phase === PHASE_PRODUCTION_BUILD);
+  validateChopApiBaseUrl(process.env.NEXT_PUBLIC_CHOP_API_URL, phase === PHASE_PRODUCTION_BUILD);
   return {
     basePath: resolveBasePath(process.env["CHOP_WEB_BASE_PATH"]),
     reactStrictMode: true,
     poweredByHeader: false,
+    // The dev-only route indicator sits in the bottom-left corner on top of the phone tab bar and blocks
+    // taps on Board in `next dev`. Build and runtime error overlays still appear.
+    devIndicators: false,
     pageExtensions: isDevelopmentServer
       ? [...PRODUCTION_PAGE_EXTENSIONS, DEVELOPMENT_ONLY_PAGE_EXTENSION]
       : PRODUCTION_PAGE_EXTENSIONS,

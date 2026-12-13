@@ -75,15 +75,7 @@ describe("chop-api server", () => {
     });
 
     expect(response.headers["access-control-allow-origin"]).toBe("https://snibbu.fun");
-  });
-
-  it("exposes Retry-After to allowed browser origins so throttled clients can count down", async () => {
-    const response = await server.inject({
-      method: "GET",
-      url: "/health",
-      headers: { origin: "https://snibbu.fun" },
-    });
-
+    // The web app reads Retry-After on 429s; browsers hide it from cross-origin callers unless exposed.
     expect(response.headers["access-control-expose-headers"]).toBe("Retry-After");
   });
 

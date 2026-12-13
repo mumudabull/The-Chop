@@ -25,21 +25,35 @@ export interface AccountControlProps {
   readonly className?: string;
   /** Links for the account menu, for example Transparency and Rewards once those routes exist (U1). */
   readonly menuLinks?: readonly AccountMenuLink[];
+  /**
+   * Called before this control opens a sign-in dialog or disconnects. The phone menu sheet passes its own close
+   * function here, so the connect dialog never opens stacked on top of the sheet.
+   */
+  readonly onBeforeAction?: () => void;
+}
+
+interface AccountControlContentProps {
+  readonly menuLinks?: readonly AccountMenuLink[];
+  readonly onBeforeAction?: () => void;
 }
 
 export function AccountControl({
   placement = "top-bar",
   className,
   menuLinks,
+  onBeforeAction,
 }: AccountControlProps) {
   return (
     <div data-account-slot={placement} className={joinClassNames("items-center gap-2", className)}>
-      <AccountControlContent {...(menuLinks === undefined ? {} : { menuLinks })} />
+      <AccountControlContent
+        {...(menuLinks === undefined ? {} : { menuLinks })}
+        {...(onBeforeAction === undefined ? {} : { onBeforeAction })}
+      />
     </div>
   );
 }
 
-function AccountControlContent({ menuLinks }: { readonly menuLinks?: readonly AccountMenuLink[] }) {
+function AccountControlContent({ menuLinks, onBeforeAction }: AccountControlContentProps) {
   const { session, openConnect, reopenExpiredSheet, signOut } = useAuth();
   // Each opening of the menu reads balances once; null while the menu is closed.
   const [balancesRequestNumber, setBalancesRequestNumber] = useState<number | null>(null);
@@ -58,13 +72,26 @@ function AccountControlContent({ menuLinks }: { readonly menuLinks?: readonly Ac
   switch (session.status) {
     case "signed_out":
       return (
-        <Button leadingIcon={Wallet} onClick={openConnect}>
+        <Button
+          leadingIcon={Wallet}
+          onClick={() => {
+            onBeforeAction?.();
+            openConnect();
+          }}
+        >
           {CONNECT_COPY.connectWallet}
         </Button>
       );
     case "expired":
       return (
-        <Button variant="secondary" leadingIcon={RotateCw} onClick={reopenExpiredSheet}>
+        <Button
+          variant="secondary"
+          leadingIcon={RotateCw}
+          onClick={() => {
+            onBeforeAction?.();
+            reopenExpiredSheet();
+          }}
+        >
           {SESSION_COPY.signInAgain}
         </Button>
       );
@@ -76,7 +103,10 @@ function AccountControlContent({ menuLinks }: { readonly menuLinks?: readonly Ac
           address={session.wallet}
           balances={balances}
           onOpenChange={handleMenuOpenChange}
-          onDisconnect={signOut}
+          onDisconnect={() => {
+            onBeforeAction?.();
+            signOut();
+          }}
           {...(menuLinks === undefined ? {} : { links: menuLinks })}
         />
       );

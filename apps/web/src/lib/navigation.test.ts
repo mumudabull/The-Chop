@@ -1,0 +1,90 @@
+// File: apps/web/src/lib/navigation.test.ts
+// Purpose: checks the shell's destination list against passdown 2.2 (order, phone tabs, menu-only
+// Transparency), the active-destination rule used for aria-current, and market symbol normalization.
+
+import { describe, expect, it } from "vitest";
+import {
+  buildTradePath,
+  isDestinationActive,
+  normalizeMarketSymbol,
+  PHONE_MENU_DESTINATIONS,
+  PHONE_TAB_DESTINATIONS,
+  PRIMARY_NAVIGATION,
+  type NavigationDestination,
+} from "./navigation";
+
+function destinationFor(href: NavigationDestination["href"]): NavigationDestination {
+  const destination = PRIMARY_NAVIGATION.find((candidate) => candidate.href === href);
+  if (destination === undefined) {
+    throw new Error(`No destination for ${href}`);
+  }
+  return destination;
+}
+
+describe("primary navigation", () => {
+  it("lists the passdown 2.2 destinations in order", () => {
+    expect(PRIMARY_NAVIGATION.map((destination) => destination.label)).toEqual([
+      "Board",
+      "Trade",
+      "Portfolio",
+      "Rewards",
+      "Transparency",
+    ]);
+  });
+
+  it("puts four tabs in the phone bar and Transparency in the menu sheet", () => {
+    expect(PHONE_TAB_DESTINATIONS.map((destination) => destination.label)).toEqual([
+      "Board",
+      "Trade",
+      "Portfolio",
+      "Rewards",
+    ]);
+    expect(PHONE_MENU_DESTINATIONS.map((destination) => destination.label)).toEqual([
+      "Transparency",
+    ]);
+  });
+
+  it("matches the Board only on the root path", () => {
+    const board = destinationFor("/");
+    expect(isDestinationActive(board, "/")).toBe(true);
+    expect(isDestinationActive(board, "/trade/BTC")).toBe(false);
+    expect(isDestinationActive(board, "/portfolio")).toBe(false);
+  });
+
+  it("matches other destinations and their sub-routes, with or without a trailing slash", () => {
+    const trade = destinationFor("/trade");
+    expect(isDestinationActive(trade, "/trade")).toBe(true);
+    expect(isDestinationActive(trade, "/trade/")).toBe(true);
+    expect(isDestinationActive(trade, "/trade/ETH")).toBe(true);
+    expect(isDestinationActive(trade, "/trades")).toBe(false);
+    expect(isDestinationActive(destinationFor("/portfolio"), "/portfolio/")).toBe(true);
+    expect(isDestinationActive(destinationFor("/transparency"), "/rewards")).toBe(false);
+  });
+
+  it("marks exactly one destination active for each primary route", () => {
+    for (const pathname of ["/", "/trade/BTC", "/portfolio", "/rewards", "/transparency"]) {
+      const activeDestinations = PRIMARY_NAVIGATION.filter((destination) =>
+        isDestinationActive(destination, pathname),
+      );
+      expect(activeDestinations).toHaveLength(1);
+    }
+  });
+});
+
+describe("market symbols", () => {
+  it("upper-cases symbols in chop-api's accepted shape", () => {
+    expect(normalizeMarketSymbol("btc")).toBe("BTC");
+    expect(normalizeMarketSymbol("1000PEPE")).toBe("1000PEPE");
+  });
+
+  it("rejects anything that cannot be a symbol", () => {
+    expect(normalizeMarketSymbol("")).toBeNull();
+    expect(normalizeMarketSymbol("BTC-USD")).toBeNull();
+    expect(normalizeMarketSymbol("../admin")).toBeNull();
+    expect(normalizeMarketSymbol("A".repeat(33))).toBeNull();
+  });
+
+  it("builds trade paths", () => {
+    expect(buildTradePath("SOL")).toBe("/trade/SOL");
+  });
+});

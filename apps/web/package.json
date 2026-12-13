@@ -12,6 +12,7 @@
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "audit:a11y": "node scripts/audit-dev-gallery.mjs",
+    "audit:shell": "node scripts/audit-app-shell.mjs",
     "e2e:sign-in": "node scripts/e2e-wallet-sign-in.mjs"
   },
   "dependencies": {

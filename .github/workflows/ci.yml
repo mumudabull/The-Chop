@@ -59,7 +59,7 @@ jobs:
           NEXT_TELEMETRY_DISABLED: "1"
 
   accessibility:
-    name: Gallery accessibility audit (/dev/ui)
+    name: Accessibility audits (/dev/ui gallery and app shell)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -86,6 +86,14 @@ jobs:
       # axe violation, a missing state-matrix cell, sideways page scroll, a console error, or a broken modal.
       - name: Audit the component gallery
         run: pnpm --filter @the-chop/web audit:a11y
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      # Follows every destination at 1440, 1024 and 390 wide through the top bar, phone tabs and menu sheet;
+      # checks headings, aria-current, footer lines, the DataChip (live and offline), the /trade redirect, 404s,
+      # sideways scroll, axe and console errors. /health is answered inside Playwright; no network needed.
+      - name: Audit the app shell
+        run: pnpm --filter @the-chop/web audit:shell
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 

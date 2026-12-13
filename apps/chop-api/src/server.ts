@@ -121,8 +121,8 @@ export async function buildServer(
     origin: [...config.cors.allowedOrigins],
     methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-    // Retry-After is not a CORS-safelisted response header; without this the browser hides it and the
-    // sign-in step cannot show its countdown after a 429 or 503.
+    // Retry-After is not a CORS-safelisted response header, so without this the browser hides it: the DataChip
+    // poller could not wait out a 429 and the sign-in step could not show its countdown after a 429 or 503.
     exposedHeaders: ["Retry-After"],
     credentials: false,
     maxAge: 600,

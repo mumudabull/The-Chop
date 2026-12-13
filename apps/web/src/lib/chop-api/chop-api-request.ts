@@ -5,7 +5,7 @@
 // cannot reach the console.
 
 import { z } from "zod";
-import { CHOP_API_ORIGIN } from "./chop-api-origin";
+import { getChopApiBaseUrl } from "./chop-api-config";
 
 /** chop-api's error body: { error: { code, message } }. */
 const errorBodySchema = z.object({
@@ -67,7 +67,8 @@ export async function requestChopApi<Data>(
     headers.set("authorization", `Bearer ${options.bearerToken}`);
   }
 
-  if (CHOP_API_ORIGIN === null) {
+  const chopApiOrigin = getChopApiBaseUrl();
+  if (chopApiOrigin === null) {
     return {
       ok: false,
       failure: {
@@ -82,7 +83,7 @@ export async function requestChopApi<Data>(
 
   let response: Response;
   try {
-    response = await fetch(`${CHOP_API_ORIGIN}${options.path}`, {
+    response = await fetch(`${chopApiOrigin}${options.path}`, {
       method: options.method ?? "GET",
       headers,
       ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),

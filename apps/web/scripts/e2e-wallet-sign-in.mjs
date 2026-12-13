@@ -234,6 +234,14 @@ async function waitForSessionRejected(jwt, address) {
   }
 }
 
+/**
+ * The desktop top bar's account control. The phone menu sheet holds a second instance inside a closed dialog,
+ * so test-id lookups are scoped to the top-bar slot.
+ */
+function topBarAccount(page) {
+  return page.locator('[data-account-slot="top-bar"]');
+}
+
 async function capture(page, screenshotDirectory, name) {
   if (screenshotDirectory !== undefined) {
     // Let the 150 ms button colour transitions finish so the image shows the settled state.
@@ -293,7 +301,7 @@ async function signInThroughModal(page, screenshotDirectory, problems, label) {
       `[${label}] the sign-in response is cacheable (cache-control: ${String(cacheControl)}).`,
     );
   }
-  await page.getByTestId("account-menu-button").waitFor({ timeout: 10_000 });
+  await topBarAccount(page).getByTestId("account-menu-button").waitFor({ timeout: 10_000 });
   await page
     .locator("dialog[open]")
     .waitFor({ state: "detached", timeout: 5_000 })
@@ -302,8 +310,8 @@ async function signInThroughModal(page, screenshotDirectory, problems, label) {
 }
 
 async function openAccountMenuAndReadBalance(page, problems, label) {
-  await page.getByTestId("account-menu-button").click();
-  const balance = page.getByTestId("account-menu-idle-usdc");
+  await topBarAccount(page).getByTestId("account-menu-button").click();
+  const balance = topBarAccount(page).getByTestId("account-menu-idle-usdc");
   await balance.waitFor({ timeout: 15_000 });
   const text = (await balance.textContent()) ?? "";
   if (!/^[0-9,]+\.[0-9]{2} USDC$/.test(text)) {
@@ -400,7 +408,7 @@ async function run() {
     await page
       .getByRole("button", { name: "Connect wallet", exact: true })
       .waitFor({ timeout: 15_000 });
-    if ((await page.getByTestId("account-menu-button").count()) !== 0) {
+    if ((await topBarAccount(page).getByTestId("account-menu-button").count()) !== 0) {
       problems.push("[reload] the account menu is still shown after a reload.");
     }
     assertNoJwtPersisted(
@@ -438,12 +446,12 @@ async function run() {
       await sheet.getByRole("button", { name: "Sign message", exact: true }).click();
       const resigned = await (await resignResponse).json();
       issuedJwts.push(resigned.session.jwt);
-      await page.getByTestId("account-menu-button").waitFor({ timeout: 10_000 });
+      await topBarAccount(page).getByTestId("account-menu-button").waitFor({ timeout: 10_000 });
       writeLine("Expiry opened the re-sign sheet and signing again restored the session.");
 
       // 5. A session Imperial stops accepting is marked rejected on the next signed read.
       fakeImperial.revokeOutOfBand(resigned.session.jwt);
-      await page.getByTestId("account-menu-button").click();
+      await topBarAccount(page).getByTestId("account-menu-button").click();
       await page
         .locator("dialog[open]")
         .getByRole("heading", { name: "Your session ended" })
@@ -477,7 +485,7 @@ async function run() {
     const signOutResponse = page.waitForResponse(
       (response) => response.url() === `${apiOrigin}/v1/auth/sign-out`,
     );
-    await page.getByTestId("account-menu-button").click();
+    await topBarAccount(page).getByTestId("account-menu-button").click();
     await page.getByRole("button", { name: "Disconnect", exact: true }).click();
     await page
       .getByRole("button", { name: "Connect wallet", exact: true })
@@ -507,19 +515,32 @@ async function run() {
       problems,
     );
 
-    // 7. Phone width: the connect modal and sign-in step fit.
-    if (screenshotDirectory !== undefined) {
+    // 7. Phone width: Connect wallet lives in the menu sheet; pressing it closes the sheet and opens the connect
+    // dialog on its own, and the sign-in step fits.
+    {
       const phonePage = await context.newPage();
       await phonePage.setViewportSize({ width: 390, height: 844 });
       await phonePage.goto(`${webOrigin}/`);
-      await phonePage.getByRole("button", { name: "Connect wallet", exact: true }).click();
-      await phonePage
+      await phonePage.getByRole("button", { name: "Open menu", exact: true }).click();
+      const menuSheet = phonePage.locator("dialog[open]");
+      await menuSheet.getByRole("button", { name: "Connect wallet", exact: true }).click();
+      const walletButton = phonePage
         .locator("dialog[open]")
-        .getByRole("button", { name: /Chop Test Wallet/ })
-        .click();
+        .getByRole("button", { name: /Chop Test Wallet/ });
+      await walletButton.waitFor({ timeout: 10_000 });
+      const openDialogCount = await phonePage.locator("dialog[open]").count();
+      if (openDialogCount !== 1) {
+        problems.push(
+          `[phone] ${String(openDialogCount)} dialogs were open after Connect wallet in the menu sheet; expected only the connect dialog.`,
+        );
+      }
+      await walletButton.click();
       await phonePage.getByTestId("sign-in-message").waitFor({ timeout: 10_000 });
-      await capture(phonePage, screenshotDirectory, "phone-01-sign-in-step");
+      if (screenshotDirectory !== undefined) {
+        await capture(phonePage, screenshotDirectory, "phone-01-sign-in-step");
+      }
       await phonePage.close();
+      writeLine("Phone menu: Connect wallet closed the sheet and opened the connect dialog.");
     }
 
     // 8. No JWT in the console or in chop-api's trace log.
