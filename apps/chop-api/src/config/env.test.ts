@@ -1,6 +1,7 @@
 // File: apps/chop-api/src/config/env.test.ts
 // Purpose: unit tests for chop-api environment validation: defaults, parsing, production safeguards, and the
-// market-data and sign-in settings including the check that planned Imperial traffic fits the documented budget.
+// market-data and sign-in settings including the check that planned Imperial traffic fits the documented budget,
+// and the order ticket (T6) settings: builder code and rate, default leverage cap, slippage and order timeout.
 
 import { describe, expect, it } from "vitest";
 import { ConfigValidationError, loadConfig } from "./env.js";
@@ -145,5 +146,63 @@ describe("loadConfig", () => {
         CHOP_API_IMPERIAL_BASE_URL: "http://127.0.0.1:9000",
       }),
     ).toThrow(/CHOP_API_IMPERIAL_BASE_URL/);
+  });
+  it("leaves the builder fee off and applies the order ticket defaults when nothing is set", () => {
+    const config = loadConfig({});
+
+    expect(config.trading).toEqual({
+      builderCode: null,
+      expectedBuilderFeeBps: null,
+      defaultLeverageCap: 10,
+      defaultSlippageBps: 100,
+      orderTimeoutMilliseconds: 60_000,
+    });
+  });
+
+  it("parses a builder code with its rate and normalizes the code to upper case", () => {
+    const config = loadConfig({
+      CHOP_API_BUILDER_CODE: "chop_main-1",
+      CHOP_API_BUILDER_FEE_BPS: "2",
+      CHOP_API_DEFAULT_LEVERAGE_CAP: "20",
+      CHOP_API_DEFAULT_SLIPPAGE_BPS: "50",
+      CHOP_API_ORDER_TIMEOUT_SECONDS: "30",
+    });
+
+    expect(config.trading).toEqual({
+      builderCode: "CHOP_MAIN-1",
+      expectedBuilderFeeBps: 2,
+      defaultLeverageCap: 20,
+      defaultSlippageBps: 50,
+      orderTimeoutMilliseconds: 30_000,
+    });
+  });
+
+  it("requires the builder code and its rate to be set together", () => {
+    expect(() => loadConfig({ CHOP_API_BUILDER_CODE: "CHOP" })).toThrow(/CHOP_API_BUILDER_FEE_BPS/);
+    expect(() => loadConfig({ CHOP_API_BUILDER_FEE_BPS: "2" })).toThrow(/CHOP_API_BUILDER_CODE/);
+  });
+
+  it("refuses builder rates above Imperial's 10 bps ceiling or finer than 0.01 bps", () => {
+    expect(() =>
+      loadConfig({ CHOP_API_BUILDER_CODE: "CHOP", CHOP_API_BUILDER_FEE_BPS: "10.5" }),
+    ).toThrow(ConfigValidationError);
+    expect(() =>
+      loadConfig({ CHOP_API_BUILDER_CODE: "CHOP", CHOP_API_BUILDER_FEE_BPS: "2.005" }),
+    ).toThrow(ConfigValidationError);
+  });
+
+  it("refuses builder codes with characters outside letters, digits, dash and underscore", () => {
+    expect(() =>
+      loadConfig({ CHOP_API_BUILDER_CODE: "CHOP CODE", CHOP_API_BUILDER_FEE_BPS: "2" }),
+    ).toThrow(ConfigValidationError);
+  });
+
+  it("keeps the order timeout between 20 and 120 seconds", () => {
+    expect(() => loadConfig({ CHOP_API_ORDER_TIMEOUT_SECONDS: "10" })).toThrow(
+      ConfigValidationError,
+    );
+    expect(() => loadConfig({ CHOP_API_ORDER_TIMEOUT_SECONDS: "121" })).toThrow(
+      ConfigValidationError,
+    );
   });
 });

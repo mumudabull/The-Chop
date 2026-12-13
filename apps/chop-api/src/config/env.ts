@@ -2,7 +2,7 @@
 // Purpose: validates chop-api's environment variables once at startup and exposes them as a typed,
 // immutable config object. Invalid configuration stops the process before it accepts traffic, including a
 // market-data and sign-in setup whose planned Imperial request rate would not fit inside Imperial's documented
-// budget for one server IP.
+// budget for one server IP, and a builder code configured without its expected fee rate (or the reverse).
 
 import {
   IMPERIAL_DOCUMENTED_RATE_LIMIT,
@@ -35,6 +35,36 @@ export interface ChopApiConfig {
   };
   readonly marketData: MarketDataConfig;
   readonly auth: AuthConfig;
+  readonly trading: TradingConfig;
+}
+
+/** Order ticket (T6) settings. The builder code is a credential: it never leaves chop-api and is never logged. */
+export interface TradingConfig {
+  /**
+   * Imperial builder code attached to every order, or null when none is configured. [Open] Imperial has not issued
+   * The Chop's code yet (plan T0); until it does, orders go out without one and the ticket says the builder fee is
+   * not active.
+   */
+  readonly builderCode: string | null;
+  /**
+   * The builder fee rate The Chop expects Imperial to charge for `builderCode`, in bps of notional. The owner
+   * decided 2 bps on 2026-12-12. chop-api attaches the code only after Imperial's builder summary confirms this
+   * exact rate, so the fee shown before submit is always the fee charged.
+   */
+  readonly expectedBuilderFeeBps: number | null;
+  /**
+   * Default for the trader's own leverage cap (Calm Guardrails tick on the leverage slider). [Open] UX/UI passdown
+   * v2 section 2.10 item 4 leaves the default (10x?) to the owner, so it is configuration, not code.
+   */
+  readonly defaultLeverageCap: number;
+  /** Slippage limit a new ticket starts with, in bps. [Open] Owner question Q11 suggests Imperial's 1.0%. */
+  readonly defaultSlippageBps: number;
+  /**
+   * How long chop-api waits for Imperial to answer POST /mobile/orders before reporting the outcome as unknown.
+   * A market order can wait up to 15 s behind the profile's previous order and must execute within about a minute
+   * (Imperial docs, order types), so the default leaves room for both.
+   */
+  readonly orderTimeoutMilliseconds: number;
 }
 
 /** Wallet sign-in (T4) limits. */
@@ -132,6 +162,26 @@ const environmentSchema = z
     CHOP_API_SIGN_IN_PER_VISITOR_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(10),
     // T4. 25 sign-ins (50 Imperial calls) per minute across all visitors; see the budget check below.
     CHOP_API_SIGN_IN_UPSTREAM_PER_MINUTE: z.coerce.number().int().min(1).max(300).default(25),
+    // T6. Imperial codes are case-insensitive and normalized to uppercase. [Assumption] Codes are short
+    // alphanumeric strings; the exact alphabet is not documented, so letters, digits, "_" and "-" are accepted.
+    CHOP_API_BUILDER_CODE: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9_-]{1,64}$/, { error: "must be 1 to 64 letters, digits, _ or -" })
+      .transform((code) => code.toUpperCase())
+      .optional(),
+    // Imperial sets builder rates in steps of 0.01 bps, at most 10 bps (spec, "Builder codes").
+    CHOP_API_BUILDER_FEE_BPS: z.coerce
+      .number()
+      .min(0.01)
+      .max(10)
+      .refine((bps) => Math.abs(bps * 100 - Math.round(bps * 100)) < 1e-9, {
+        error: "must be a multiple of 0.01 bps",
+      })
+      .optional(),
+    CHOP_API_DEFAULT_LEVERAGE_CAP: z.coerce.number().min(1).max(1_000).default(10),
+    CHOP_API_DEFAULT_SLIPPAGE_BPS: z.coerce.number().int().min(1).max(10_000).default(100),
+    CHOP_API_ORDER_TIMEOUT_SECONDS: z.coerce.number().int().min(20).max(120).default(60),
   })
   .superRefine((environment, context) => {
     // Worst case unsigned Imperial request rate from this server IP: the REST fallback poll (which also refreshes
@@ -159,6 +209,19 @@ const environmentSchema = z
         code: "custom",
         path: ["CHOP_API_PRICE_FALLBACK_REFRESH_SECONDS"],
         message: "must not be longer than CHOP_API_CATALOG_REFRESH_SECONDS",
+      });
+    }
+
+    // The code and its expected rate travel together: a code without a rate would show traders an unknown fee, and a
+    // rate without a code would show a fee that is never charged.
+    const hasBuilderCode = environment.CHOP_API_BUILDER_CODE !== undefined;
+    const hasBuilderFee = environment.CHOP_API_BUILDER_FEE_BPS !== undefined;
+    if (hasBuilderCode !== hasBuilderFee) {
+      context.addIssue({
+        code: "custom",
+        path: [hasBuilderCode ? "CHOP_API_BUILDER_FEE_BPS" : "CHOP_API_BUILDER_CODE"],
+        message:
+          "CHOP_API_BUILDER_CODE and CHOP_API_BUILDER_FEE_BPS must be set together, or both left empty",
       });
     }
 
@@ -238,6 +301,13 @@ export function loadConfig(
     auth: Object.freeze({
       signInRequestsPerVisitorPerMinute: environment.CHOP_API_SIGN_IN_PER_VISITOR_PER_MINUTE,
       signInUpstreamPerMinute: environment.CHOP_API_SIGN_IN_UPSTREAM_PER_MINUTE,
+    }),
+    trading: Object.freeze({
+      builderCode: environment.CHOP_API_BUILDER_CODE ?? null,
+      expectedBuilderFeeBps: environment.CHOP_API_BUILDER_FEE_BPS ?? null,
+      defaultLeverageCap: environment.CHOP_API_DEFAULT_LEVERAGE_CAP,
+      defaultSlippageBps: environment.CHOP_API_DEFAULT_SLIPPAGE_BPS,
+      orderTimeoutMilliseconds: environment.CHOP_API_ORDER_TIMEOUT_SECONDS * 1000,
     }),
   });
 }

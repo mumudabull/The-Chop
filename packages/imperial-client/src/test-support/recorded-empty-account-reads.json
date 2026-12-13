@@ -1,0 +1,38 @@
+{
+  "//": "File: packages/imperial-client/src/test-support/recorded-empty-account-reads.json. Purpose: real GET /api/v1/positions, /orders and /order-history answers recorded 2026-12-13 for a throwaway, never-funded wallet address (all empty). Used by validator and chop-api tests.",
+  "positions": {
+    "status": 200,
+    "body": {
+      "dataList": [],
+      "count": 0,
+      "totalCount": 0,
+      "lifetimeCollateralUsd": "0.00",
+      "lifetimePnlUsd": "0.00",
+      "lifetimeNetPnlUsd": "0.00",
+      "lifetimeFeesUsd": "0.00",
+      "lifetimeFeeBreakdown": {
+        "platformFee": "0.00",
+        "swapFee": "0.00",
+        "slippage": "0.00",
+        "jupiterFee": "0.00",
+        "interest": "0.00",
+        "proOrderFee": "0.00"
+      }
+    }
+  },
+  "orders": {
+    "status": 200,
+    "body": {
+      "jupiterOrders": [],
+      "passthroughOrders": [],
+      "totalCount": 0
+    }
+  },
+  "orderHistory": {
+    "status": 200,
+    "body": {
+      "orders": [],
+      "totalCount": 0
+    }
+  }
+}

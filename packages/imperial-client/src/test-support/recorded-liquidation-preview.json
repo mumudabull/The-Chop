@@ -1,0 +1,13 @@
+{
+  "//": "File: packages/imperial-client/src/test-support/recorded-liquidation-preview.json. Purpose: a real GET /api/v1/armada/liquidation-preview answer (BTC, long, 100 USD size on 10 USDC collateral, no builder code) recorded 2026-12-13 for a throwaway, never-funded wallet address. Used by validator and chop-api tests.",
+  "status": 200,
+  "body": {
+    "available": true,
+    "projectedLiquidationPrice": 43196.952051363,
+    "entryPrice": 47885.7,
+    "seat": "isolated",
+    "closesOpposite": false,
+    "opensSizeUsd": 100.0,
+    "positionSide": "long"
+  }
+}

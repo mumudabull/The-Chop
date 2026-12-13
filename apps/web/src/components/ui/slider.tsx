@@ -129,19 +129,37 @@ export function Slider({
       </div>
       {marks.length > 0 || capFraction !== undefined ? (
         <div aria-hidden="true" className="relative h-4 text-caption text-ink-muted">
-          {marks.map((mark) => (
-            <span
-              key={mark.value}
-              className="absolute -translate-x-1/2"
-              style={{
-                left: getThumbAlignedOffset(getTrackFraction(mark.value, minimum, maximum)),
-              }}
-            >
-              {mark.label}
-            </span>
-          ))}
+          {marks.map((mark) => {
+            const markFraction = getTrackFraction(mark.value, minimum, maximum);
+            return (
+              <span
+                key={mark.value}
+                className={joinClassNames(
+                  "absolute whitespace-nowrap",
+                  getMarkLabelAlignmentClassName(markFraction),
+                )}
+                style={{ left: getThumbAlignedOffset(markFraction) }}
+              >
+                {mark.label}
+              </span>
+            );
+          })}
         </div>
       ) : null}
     </Field>
   );
+}
+
+/**
+ * Labels at either end of the track would hang past the slider's edge if centred on their tick, so the first is
+ * left-aligned to its tick and the last right-aligned; every other label is centred.
+ */
+function getMarkLabelAlignmentClassName(trackFraction: number): string {
+  if (trackFraction <= 0) {
+    return "translate-x-0";
+  }
+  if (trackFraction >= 1) {
+    return "-translate-x-full";
+  }
+  return "-translate-x-1/2";
 }
