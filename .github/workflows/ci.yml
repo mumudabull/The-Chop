@@ -1,6 +1,7 @@
 # File: .github/workflows/ci.yml
 # Purpose: continuous integration for The Chop monorepo. Every push to main and every pull request must
-# install from the lockfile, pass formatting, type-checking, lint and tests, and build every package.
+# install from the lockfile, pass formatting, type-checking, lint and tests, and build every package. A
+# second job audits the development-only /dev/ui component gallery for accessibility.
 
 name: CI
 
@@ -53,5 +54,36 @@ jobs:
 
       - name: Build
         run: pnpm build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  accessibility:
+    name: Gallery accessibility audit (/dev/ui)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Downloads the Chromium build that matches the pinned playwright version, plus its system libraries.
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @the-chop/web exec playwright install --with-deps chromium
+
+      # Starts next dev, renders /dev/ui at 1440, 1280 and 390 wide, and fails on any serious or critical
+      # axe violation, a missing state-matrix cell, sideways page scroll, a console error, or a broken modal.
+      - name: Audit the component gallery
+        run: pnpm --filter @the-chop/web audit:a11y
         env:
           NEXT_TELEMETRY_DISABLED: "1"

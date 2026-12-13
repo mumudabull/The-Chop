@@ -1,8 +1,9 @@
 // File: apps/web/next.config.ts
-// Purpose: Next.js build and runtime configuration for The Chop front end: deployment base path and
-// baseline security headers.
+// Purpose: Next.js build and runtime configuration for The Chop front end: deployment base path, baseline
+// security headers, and the development-only page extension that keeps /dev/ui out of production builds.
 
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 /**
  * Reads and validates CHOP_WEB_BASE_PATH at build time.
@@ -31,13 +32,28 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
-const nextConfig: NextConfig = {
-  basePath: resolveBasePath(process.env["CHOP_WEB_BASE_PATH"]),
-  reactStrictMode: true,
-  poweredByHeader: false,
-  headers() {
-    return Promise.resolve([{ source: "/:path*", headers: securityHeaders }]);
-  },
-};
+/** Route files that only exist in the dev server, for example app/dev/ui/page.dev.tsx. */
+const DEVELOPMENT_ONLY_PAGE_EXTENSION = "dev.tsx";
 
-export default nextConfig;
+/** Page extensions used by every build. Only TypeScript files may define routes. */
+const PRODUCTION_PAGE_EXTENSIONS = ["tsx", "ts"];
+
+/**
+ * Next.js calls this with the current phase. Only `next dev` (PHASE_DEVELOPMENT_SERVER) registers the
+ * ".dev.tsx" page extension; `next build` and `next start` never see those files as routes, so the gallery
+ * and its fixtures are not compiled into production output (checked by scripts/verify-build-excludes-dev.mjs).
+ */
+export default function createNextConfig(phase: string): NextConfig {
+  const isDevelopmentServer = phase === PHASE_DEVELOPMENT_SERVER;
+  return {
+    basePath: resolveBasePath(process.env["CHOP_WEB_BASE_PATH"]),
+    reactStrictMode: true,
+    poweredByHeader: false,
+    pageExtensions: isDevelopmentServer
+      ? [...PRODUCTION_PAGE_EXTENSIONS, DEVELOPMENT_ONLY_PAGE_EXTENSION]
+      : PRODUCTION_PAGE_EXTENSIONS,
+    headers() {
+      return Promise.resolve([{ source: "/:path*", headers: securityHeaders }]);
+    },
+  };
+}
