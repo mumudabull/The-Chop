@@ -1,20 +1,23 @@
 {
-  "//": "File: apps/chop-api/package.json. Purpose: manifest for chop-api, The Chop's Fastify backend that will proxy Imperial market data and trading calls.",
+  "//": "File: apps/chop-api/package.json. Purpose: manifest for chop-api, The Chop's Fastify backend: a cached Imperial market-data proxy (T3) that will also pass trading calls through. `dev` and `load-test` run TypeScript with the \"@the-chop/source\" condition so workspace packages need no prior build.",
   "name": "@the-chop/chop-api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "dev": "tsx watch --conditions=@the-chop/source --env-file-if-exists=.env src/index.ts",
     "build": "tsc --project tsconfig.build.json",
     "start": "node --env-file-if-exists=.env --enable-source-maps dist/index.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
-    "test": "vitest run"
+    "test": "vitest run",
+    "load-test": "tsx --conditions=@the-chop/source scripts/load-test.ts"
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
+    "@fastify/rate-limit": "11.3.0",
+    "@the-chop/imperial-client": "workspace:*",
     "fastify": "5.12.9",
     "zod": "4.6.7"
   },

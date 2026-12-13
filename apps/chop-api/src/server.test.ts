@@ -1,23 +1,27 @@
 // File: apps/chop-api/src/server.test.ts
-// Purpose: HTTP-level tests for chop-api using Fastify's in-process `inject()`: health check, CORS policy,
-// the JSON 404 shape and the error handler.
+// Purpose: HTTP-level tests for chop-api using Fastify's in-process `inject()`: health check (including the
+// market-data freshness block), CORS policy, per-IP rate limiting, the JSON 404 shape and the error handler.
 
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "./config/env.js";
 import type { HealthResponse } from "./routes/health.js";
 import { buildServer, type ErrorResponse } from "./server.js";
+import { FakeImperial } from "./test-support/fake-imperial.js";
 
 describe("chop-api server", () => {
   let server: FastifyInstance;
 
   beforeEach(async () => {
+    const imperial = new FakeImperial();
     server = await buildServer(
       loadConfig({
         NODE_ENV: "test",
         CHOP_API_LOG_LEVEL: "silent",
         CHOP_API_ALLOWED_ORIGINS: "https://snibbu.fun",
+        CHOP_API_RATE_LIMIT_PER_MINUTE: "10",
       }),
+      { fetch: imperial.fetch, streamConnector: imperial.connector },
     );
   });
 
@@ -35,6 +39,32 @@ describe("chop-api server", () => {
     expect(body.service).toBe("chop-api");
     expect(body.uptimeSeconds).toBeGreaterThanOrEqual(0);
     expect(Number.isNaN(Date.parse(body.timestamp))).toBe(false);
+    expect(body.marketData.state).toMatch(/^(live|fallback|delayed|rate_limited|offline)$/);
+  });
+
+  it("limits requests per visitor IP and answers 429 in the JSON error shape", async () => {
+    const statuses: number[] = [];
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      const response = await server.inject({
+        method: "GET",
+        url: "/health",
+        remoteAddress: "203.0.113.7",
+      });
+      statuses.push(response.statusCode);
+      if (response.statusCode === 429) {
+        expect(response.json<ErrorResponse>().error.code).toBe("RATE_LIMITED");
+        expect(response.headers["retry-after"]).toBeDefined();
+      }
+    }
+    expect(statuses.slice(0, 10).every((status) => status === 200)).toBe(true);
+    expect(statuses[10]).toBe(429);
+
+    const otherVisitor = await server.inject({
+      method: "GET",
+      url: "/health",
+      remoteAddress: "203.0.113.8",
+    });
+    expect(otherVisitor.statusCode).toBe(200);
   });
 
   it("allows configured origins", async () => {

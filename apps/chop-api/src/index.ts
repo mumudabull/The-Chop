@@ -1,7 +1,9 @@
 // File: apps/chop-api/src/index.ts
-// Purpose: process entry point for chop-api. Validates configuration, starts the HTTP server and shuts it
-// down gracefully on SIGINT/SIGTERM so the process manager can restart or redeploy it cleanly.
+// Purpose: process entry point for chop-api. Validates configuration, starts the HTTP server with the real
+// Imperial transports (Node's fetch and WebSocket), and shuts it down gracefully on SIGINT/SIGTERM so the process
+// manager can restart or redeploy it cleanly.
 
+import { nodeWebSocketConnector } from "@the-chop/imperial-client";
 import { ConfigValidationError, loadConfig, type ChopApiConfig } from "./config/env.js";
 import { buildServer } from "./server.js";
 
@@ -19,7 +21,10 @@ async function main(): Promise<void> {
     throw error;
   }
 
-  const server = await buildServer(config);
+  const server = await buildServer(config, {
+    fetch: (input, init) => fetch(input, init),
+    streamConnector: nodeWebSocketConnector,
+  });
 
   const shutdown = (signal: NodeJS.Signals): void => {
     server.log.info({ signal }, "shutdown signal received, closing server");

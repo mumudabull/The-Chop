@@ -1,11 +1,23 @@
 // File: apps/chop-api/src/server.ts
-// Purpose: builds the chop-api Fastify instance (logging, CORS, error handling, routes) from a validated
-// config. Kept separate from the process entry point so tests can drive it with `inject()` without a socket.
+// Purpose: builds the chop-api Fastify instance (logging, CORS, per-IP rate limiting, error handling, the
+// market-data cache and routes) from a validated config. Kept separate from the process entry point so tests can
+// drive it with `inject()`, a scripted fetch and a scripted market stream, without sockets or network.
 
 import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
+import {
+  ImperialClient,
+  ImperialMarketStream,
+  type FetchImplementation,
+  type ImperialClientEvent,
+  type MarketStreamConnector,
+} from "@the-chop/imperial-client";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { ChopApiConfig } from "./config/env.js";
+import { HaltCache } from "./market-data/halt-cache.js";
+import { MarketDataService } from "./market-data/market-data-service.js";
 import { healthRoutes } from "./routes/health.js";
+import { marketRoutes } from "./routes/markets.js";
 
 export interface ErrorResponse {
   readonly error: {
@@ -49,7 +61,40 @@ function describeError(error: unknown): { statusCode: number; code: string; mess
   };
 }
 
-export async function buildServer(config: ChopApiConfig): Promise<FastifyInstance> {
+/** Everything chop-api uses to reach Imperial. Production passes the real ones (see index.ts); tests pass fakes. */
+export interface ServerDependencies {
+  /** fetch used by ImperialClient for REST calls. */
+  readonly fetch: FetchImplementation;
+  /** Opens the /ws/market socket. Ignored when CHOP_API_MARKET_STREAM_ENABLED is false. */
+  readonly streamConnector: MarketStreamConnector;
+  /** Clock for caches and freshness; defaults to Date.now. */
+  readonly now?: () => number;
+}
+
+/**
+ * Retries for market-data GETs. The refresh loop retries on its own schedule, so one quick retry is enough and
+ * keeps a failing Imperial from multiplying chop-api's request rate.
+ */
+const MARKET_DATA_RETRY_POLICY = { maxRetries: 1 } as const;
+
+function logImperialEvent(app: FastifyInstance, event: ImperialClientEvent): void {
+  switch (event.type) {
+    case "request_completed":
+      app.log.debug(event, "imperial request completed");
+      return;
+    case "retry_scheduled":
+      app.log.info(event, "imperial request retry scheduled");
+      return;
+    case "rate_limit_wait":
+      app.log.info(event, "imperial request waiting for the client-side rate limit");
+      return;
+  }
+}
+
+export async function buildServer(
+  config: ChopApiConfig,
+  dependencies: ServerDependencies,
+): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
       level: config.logLevel,
@@ -98,7 +143,71 @@ export async function buildServer(config: ChopApiConfig): Promise<FastifyInstanc
     return reply.code(statusCode).send(body);
   });
 
-  await app.register(healthRoutes);
+  // Per-visitor limit. Behind the reverse proxy CHOP_API_TRUST_PROXY must be true so request.ip is the visitor,
+  // not the proxy (otherwise every visitor shares one bucket). The in-memory store suits one chop-api process;
+  // [Assumption] T13 deploys a single process. Several processes would need a shared store such as Redis.
+  await app.register(rateLimit, {
+    global: true,
+    max: config.visitorRateLimit.requestsPerMinute,
+    timeWindow: 60_000,
+    cache: 20_000,
+    errorResponseBuilder: (_request, context) => ({
+      statusCode: context.statusCode,
+      code: "RATE_LIMITED",
+      message: `Too many requests; retry in ${context.after}`,
+    }),
+  });
+
+  const now = dependencies.now ?? Date.now;
+  const marketDataLogger = app.log.child({ component: "market-data" });
+  const imperialClient = new ImperialClient({
+    baseUrl: config.marketData.imperialBaseUrl,
+    fetch: dependencies.fetch,
+    retryPolicy: MARKET_DATA_RETRY_POLICY,
+    now,
+    onEvent: (event) => {
+      logImperialEvent(app, event);
+    },
+  });
+
+  const marketData = new MarketDataService({
+    config: config.marketData,
+    marketList: imperialClient,
+    createStream: config.marketData.streamEnabled
+      ? (onEvent) =>
+          new ImperialMarketStream({
+            baseUrl: config.marketData.imperialBaseUrl,
+            connector: dependencies.streamConnector,
+            onEvent,
+            now,
+          })
+      : null,
+    logger: marketDataLogger,
+    now,
+  });
+  const halts = new HaltCache({
+    source: imperialClient,
+    isListed: (symbol) => marketData.isListed(symbol),
+    ttlMilliseconds: config.marketData.haltCacheMilliseconds,
+    upstreamRequestsPerMinute: config.marketData.haltUpstreamRequestsPerMinute,
+    logger: marketDataLogger,
+    now,
+  });
+
+  // Start fetching once the server is ready (listen() or the first inject()), stop on close so no timer or socket
+  // keeps the process alive.
+  app.addHook("onReady", () => {
+    marketData.start();
+    return Promise.resolve();
+  });
+  app.addHook("onClose", () => {
+    marketData.stop();
+    halts.stop();
+    return Promise.resolve();
+  });
+
+  await app.register(healthRoutes, { marketData });
+  await app.register(marketRoutes, { marketData, halts });
 
   return app;
 }
