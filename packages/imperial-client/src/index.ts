@@ -87,6 +87,7 @@ export {
   type ArmadaMarketSummary,
 } from "./validators/armada-market-summary.js";
 export {
+  armadaOpenFundingSchema,
   builderSummarySchema,
   liquidationPreviewSchema,
   liveOrdersResponseSchema,
@@ -97,6 +98,7 @@ export {
   preflightResponseSchema,
   profilesResponseSchema,
   servedQuoteSchema,
+  type ValidatedArmadaOpenFunding,
   type ValidatedArmadaQuote,
   type ValidatedBuilderSummary,
   type ValidatedCloseFill,

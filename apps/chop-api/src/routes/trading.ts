@@ -138,6 +138,11 @@ export interface TradingAccountResponse {
     readonly marginMode: "isolated" | "cross" | "unknown";
     readonly positionMode: "one_way" | "hedge" | "unknown";
   };
+  /**
+   * How an isolated open is funded beyond the profile's idle USDC: the cross-margin account's Armada balance that
+   * Imperial draws first (`drawableUsd`). Null when Imperial could not read it, which the ticket treats as unknown.
+   */
+  readonly openFunding: { readonly armadaDrawableUsd: number | null };
   readonly positions: readonly PositionView[];
 }
 
@@ -212,6 +217,14 @@ const MISSING_SESSION_REPLY: FailureReply = {
   statusCode: 401,
   code: "MISSING_SESSION",
   message: "Send the session as an Authorization Bearer token.",
+};
+
+/** Opens on a profile whose margin mode is not isolated (cross, or unreadable) are refused before Imperial. */
+const ISOLATED_MARGIN_REQUIRED_REPLY: FailureReply = {
+  statusCode: 422,
+  code: "ISOLATED_MARGIN_REQUIRED",
+  message:
+    "The Chop opens positions on isolated margin profiles only for now. This profile uses cross margin, or its margin mode could not be read.",
 };
 
 /** Message used when Imperial refused something without any text of its own. */
@@ -662,6 +675,27 @@ export const tradingRoutes: FastifyPluginCallback<TradingRoutesOptions> = (app, 
     return sendOk(reply, body);
   });
 
+  /**
+   * The Armada balance an isolated open draws from. A failed read is not fatal to the account view: it comes back
+   * as null (unknown), and the ticket then counts idle profile USDC only, which can only understate what is available.
+   */
+  async function readArmadaDrawableUsd(
+    request: FastifyRequest,
+    authorization: ImperialAuthorization,
+    profileIndex: number,
+  ): Promise<number | null> {
+    try {
+      const funding = await gateway.armadaOpenFunding(authorization, profileIndex);
+      return funding.drawableUsd;
+    } catch (error: unknown) {
+      if (!isImperialApiError(error)) {
+        throw error;
+      }
+      request.log.info({ kind: error.failure.kind }, "armada margin read failed");
+      return null;
+    }
+  }
+
   app.get("/v1/trading/account", async (request, reply) => {
     const parsed = accountQuerySchema.safeParse(request.query);
     if (!parsed.success) {
@@ -677,9 +711,10 @@ export const tradingRoutes: FastifyPluginCallback<TradingRoutesOptions> = (app, 
       return sendFailure(reply, auth.failure);
     }
     try {
-      const [profiles, positions] = await Promise.all([
+      const [profiles, positions, armadaDrawableUsd] = await Promise.all([
         gateway.profiles(auth.authorization),
         gateway.positions(auth.authorization),
+        readArmadaDrawableUsd(request, auth.authorization, query.profileIndex),
       ]);
       const profile = profiles.profiles.find((entry) => entry.profileIndex === query.profileIndex);
       const body: TradingAccountResponse = {
@@ -688,6 +723,7 @@ export const tradingRoutes: FastifyPluginCallback<TradingRoutesOptions> = (app, 
           marginMode: marginModeView(profile?.marginMode),
           positionMode: positionModeView(profile?.positionMode),
         },
+        openFunding: { armadaDrawableUsd },
         positions: positionsFor(positions.dataList, query.symbol, query.profileIndex).map(
           toPositionView,
         ),
@@ -764,6 +800,14 @@ export const tradingRoutes: FastifyPluginCallback<TradingRoutesOptions> = (app, 
   > {
     try {
       if (!isPositionOrderBody(body)) {
+        // Opens are built for isolated margin only. A cross (unified) profile needs the Cross leverage setting
+        // (`crossLeverage`, `crossLeverageSeen`) and seat netting in the liquidation preview, which T6 does not send,
+        // so Imperial could margin the order at a leverage other than the one the trader chose. Refuse instead.
+        const profiles = await gateway.profiles(authorization);
+        const profile = profiles.profiles.find((entry) => entry.profileIndex === body.profileIndex);
+        if (marginModeView(profile?.marginMode) !== "isolated") {
+          return { ok: false, failure: ISOLATED_MARGIN_REQUIRED_REPLY };
+        }
         return { ok: true, order: buildOpenOrderRequest(body, market, builder, options) };
       }
       const positions = await gateway.positions(authorization);

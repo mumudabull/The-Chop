@@ -1,16 +1,18 @@
 // File: packages/imperial-client/src/validators/trading.test.ts
 // Purpose: checks the order-ticket validators against real Imperial answers recorded on 2026-12-13 (quote,
-// liquidation preview, open availability, profiles and empty account reads) and against order, preflight and
+// liquidation preview, open availability, profiles, the cross-margin account and empty account reads) and against order, preflight and
 // builder-summary bodies built field by field from the spec's schemas, since those cannot be recorded without
 // placing a real order or holding a builder code. Also covers malformed input and Imperial's null conventions.
 
 import { describe, expect, it } from "vitest";
+import recordedArmadaMargin from "../test-support/recorded-armada-margin.json" with { type: "json" };
 import recordedEmptyAccountReads from "../test-support/recorded-empty-account-reads.json" with { type: "json" };
 import recordedLiquidationPreview from "../test-support/recorded-liquidation-preview.json" with { type: "json" };
 import recordedOpenAvailability from "../test-support/recorded-open-availability.json" with { type: "json" };
 import recordedProfiles from "../test-support/recorded-profiles.json" with { type: "json" };
 import recordedQuote from "../test-support/recorded-armada-quote.json" with { type: "json" };
 import {
+  armadaOpenFundingSchema,
   builderSummarySchema,
   liquidationPreviewSchema,
   liveOrdersResponseSchema,
@@ -203,6 +205,33 @@ describe("profilesResponseSchema", () => {
     expect(profiles.profiles).toHaveLength(6);
     expect(profiles.profiles.every((profile) => profile.marginMode === "isolated")).toBe(true);
     expect(profiles.profiles[0]?.positionMode).toBe("one_way");
+  });
+});
+
+describe("armadaOpenFundingSchema", () => {
+  it("reads drawableUsd and the cross leverage rule from a recorded answer", () => {
+    expect(armadaOpenFundingSchema.parse(recordedArmadaMargin.body)).toEqual({
+      drawableUsd: 0,
+      crossRules: { leverageBinding: true },
+    });
+  });
+
+  it("keeps an unreadable drawableUsd as null, not zero", () => {
+    const parsed = armadaOpenFundingSchema.parse({
+      drawableUsd: null,
+      crossRules: { leverageBinding: false },
+    });
+    expect(parsed.drawableUsd).toBeNull();
+    const missing = armadaOpenFundingSchema.parse({ crossRules: { leverageBinding: false } });
+    expect(missing.drawableUsd).toBeNull();
+  });
+
+  it("rejects a negative balance or a missing rule set", () => {
+    expect(
+      armadaOpenFundingSchema.safeParse({ drawableUsd: -1, crossRules: { leverageBinding: true } })
+        .success,
+    ).toBe(false);
+    expect(armadaOpenFundingSchema.safeParse({ drawableUsd: 5 }).success).toBe(false);
   });
 });
 

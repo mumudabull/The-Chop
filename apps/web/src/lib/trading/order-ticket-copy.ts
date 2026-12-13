@@ -138,6 +138,10 @@ export const ORDER_TICKET_COPY = {
   reviewBlockedHalted: "Trading in this market is halted.",
   reviewBlockedNoPrice: "This market has no current price.",
   reviewBlockedMarketData: "Market data is not available yet.",
+  /** [Proposed] Opens on a cross margin profile are not supported in T6; closes still work. */
+  crossMarginTitle: "Cross margin not supported yet",
+  crossMarginBody:
+    "This profile uses cross margin. The Chop opens positions on isolated margin profiles only for now. You can still close or protect open positions here.",
   // Position actions.
   positionHeading: (symbol: string): string => `Your ${symbol} position`,
   positionPicker: "Position",

@@ -78,7 +78,9 @@ export type ReviewBlock =
   | { readonly kind: "stale_prices"; readonly ageText: string | null }
   | { readonly kind: "halted" }
   | { readonly kind: "no_price" }
-  | { readonly kind: "market_data_unavailable" };
+  | { readonly kind: "market_data_unavailable" }
+  /** Opens only: the profile is cross margin (or its mode is unreadable), which T6 does not open on. */
+  | { readonly kind: "cross_margin" };
 
 export interface OrderTicketController {
   readonly symbol: string;
@@ -183,6 +185,14 @@ export function useOrderTicket(symbol: string): OrderTicketController {
   const selectedPosition =
     positions.find((position) => position.id === draft.selectedPositionId) ?? positions[0] ?? null;
 
+  // The ticket opens on isolated profiles only. Cross profiles need the Cross leverage setting and seat netting,
+  // which T6 does not send, so opens there are blocked here and refused by chop-api. Unknown until the account loads.
+  const marginMode = account.data?.profile.marginMode ?? null;
+  const isOpenBlockedByMarginMode = marginMode !== null && marginMode !== "isolated";
+
+  // What an isolated open can use: the profile's idle USDC plus the Armada balance Imperial draws first
+  // (`drawableUsd`, spec MobileCreateOrderRequest.collateralAmount). An unreadable Armada balance counts as zero,
+  // which can only understate what is available; Imperial's preflight remains the final word.
   const availableUsd = (() => {
     const profile = balances.data?.profiles.find(
       (entry) => entry.profileIndex === TICKET_PROFILE_INDEX,
@@ -190,7 +200,9 @@ export function useOrderTicket(symbol: string): OrderTicketController {
     if (balances.data === null) {
       return null;
     }
-    return (profile?.usdcBaseUnits ?? 0) / USDC_BASE_UNITS_PER_USDC;
+    const idleProfileUsd = (profile?.usdcBaseUnits ?? 0) / USDC_BASE_UNITS_PER_USDC;
+    const armadaDrawableUsd = account.data?.openFunding.armadaDrawableUsd ?? 0;
+    return idleProfileUsd + armadaDrawableUsd;
   })();
 
   const slippageBps = draft.slippageBps ?? config?.defaults.slippageBps ?? 100;
@@ -230,6 +242,7 @@ export function useOrderTicket(symbol: string): OrderTicketController {
   const previewRequest: TradePreviewRequest | null = (() => {
     if (
       !isOpenOrder ||
+      isOpenBlockedByMarginMode ||
       draftCheck === null ||
       !draftCheck.isComplete ||
       draftCheck.leverageError !== null ||
@@ -251,7 +264,8 @@ export function useOrderTicket(symbol: string): OrderTicketController {
   const { snapshot: quote, refreshNow } = useQuoteRefresher(previewRequest, sessionIdentity);
   const monotonicNow = useMonotonicClock();
 
-  // A market or limit order is blocked while prices are stale, the market is halted, or no mark is known.
+  // A market or limit order is blocked while prices are stale, the market is halted, or no mark is known; an open
+  // is also blocked on a profile that is not isolated margin.
   const reviewBlock: ReviewBlock | null = (() => {
     if (marketView === null) {
       return { kind: "market_data_unavailable" };
@@ -265,6 +279,9 @@ export function useOrderTicket(symbol: string): OrderTicketController {
     }
     if (marketView.markPrice === null) {
       return { kind: "no_price" };
+    }
+    if (isOpenOrder && isOpenBlockedByMarginMode) {
+      return { kind: "cross_margin" };
     }
     return null;
   })();
@@ -397,6 +414,10 @@ export function useOrderTicket(symbol: string): OrderTicketController {
     submitClaimRef.current = claim;
     setIsConfirming(true);
     const reviewPhase = phase;
+    // The Review this Confirm belongs to. Leaving or editing the Review bumps the number, and the order is then
+    // never sent, even if a quote refresh was already in flight.
+    const confirmedReviewGeneration = reviewGenerationRef.current;
+    const isReviewStillCurrent = () => confirmedReviewGeneration === reviewGenerationRef.current;
 
     void (async () => {
       try {
@@ -410,7 +431,7 @@ export function useOrderTicket(symbol: string): OrderTicketController {
           ) {
             current = (await refreshNow()).current;
           }
-          if (current === null) {
+          if (current === null || !isReviewStillCurrent()) {
             return;
           }
           const freshPrices = reviewedPricesFromPreview(current.preview);
@@ -453,7 +474,7 @@ export function useOrderTicket(symbol: string): OrderTicketController {
             });
           }
         }
-        if (instruction === null) {
+        if (instruction === null || !isReviewStillCurrent()) {
           return;
         }
         const clientOrderId = crypto.randomUUID();
@@ -525,10 +546,19 @@ export function useOrderTicket(symbol: string): OrderTicketController {
   }, [isAwaitingFirstCheck, checkSubmittedAt, symbol]);
 
   const edit = (changes: Partial<OrderDraft>) => {
+    // Edits are refused while Confirm holds its claim; otherwise any edit retires the open Review.
+    if (submitClaimRef.current !== null) {
+      return;
+    }
+    reviewGenerationRef.current += 1;
     dispatch({ type: "edit", changes });
   };
 
   const backToDraft = () => {
+    // While Confirm is working (re-quoting or sending), the Review cannot be left.
+    if (submitClaimRef.current !== null) {
+      return;
+    }
     reviewGenerationRef.current += 1;
     dispatch({ type: "back_to_draft" });
   };

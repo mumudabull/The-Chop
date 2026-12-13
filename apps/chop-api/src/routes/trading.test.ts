@@ -3,12 +3,13 @@
 // answers from recorded real responses: the builder fee verdict and defaults, the preview's two separate fees and
 // liquidation projection, refusals passed through verbatim, exactly one POST per order (no retry on a lost
 // connection or an Imperial 5xx), double-submit refusals, closes that take their side from Imperial's position row,
-// the post-submit order check, and that neither the JWT nor the builder code ever reaches a log line or a response.
+// opens refused on cross margin profiles, the post-submit order check, and that neither the JWT nor the builder code ever reaches a log line or a response.
 
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../config/env.js";
 import { buildServer, type ErrorResponse } from "../server.js";
+import recordedTradingReads from "../test-support/recorded-trading-reads.json" with { type: "json" };
 import {
   FAKE_IMPERIAL_JWT,
   FakeImperial,
@@ -529,6 +530,47 @@ describe("trading routes", () => {
     });
   });
 
+  describe("cross margin profiles", () => {
+    function crossProfiles(): Response {
+      return jsonResponse(200, {
+        ...recordedTradingReads.profiles,
+        profiles: recordedTradingReads.profiles.profiles.map((profile) => ({
+          ...profile,
+          marginMode: "unified",
+        })),
+      });
+    }
+
+    it("refuses an open before Imperial, on preflight and on order", async () => {
+      imperial.profilesAnswer = () => crossProfiles();
+      await startServer();
+      await marketsReady();
+      const preflight = await server.inject({
+        method: "POST",
+        url: "/v1/trading/preflight",
+        headers: AUTHORIZATION,
+        payload: orderPayload(),
+      });
+      expect(preflight.statusCode).toBe(422);
+      expect(preflight.json<ErrorResponse>().error.code).toBe("ISOLATED_MARGIN_REQUIRED");
+      const order = await postOrder(orderPayload());
+      expect(order.statusCode).toBe(422);
+      expect(order.json<ErrorResponse>().error.code).toBe("ISOLATED_MARGIN_REQUIRED");
+      expect(imperial.requestsTo("/api/v1/mobile/orders/preflight")).toBe(0);
+      expect(orderPosts()).toHaveLength(0);
+    });
+
+    it("refuses an open when the margin mode cannot be read", async () => {
+      imperial.profilesAnswer = () =>
+        jsonResponse(200, { ...recordedTradingReads.profiles, profiles: [] });
+      await startServer();
+      await marketsReady();
+      const order = await postOrder(orderPayload());
+      expect(order.json<ErrorResponse>().error.code).toBe("ISOLATED_MARGIN_REQUIRED");
+      expect(orderPosts()).toHaveLength(0);
+    });
+  });
+
   describe("POST /v1/trading/preflight", () => {
     it("returns Imperial's verdict verbatim and places nothing", async () => {
       imperial.preflightAnswer = () =>
@@ -575,6 +617,7 @@ describe("trading routes", () => {
         marginMode: "isolated",
         positionMode: "one_way",
       });
+      expect(body.openFunding).toEqual({ armadaDrawableUsd: 0 });
       expect(body.positions).toHaveLength(1);
       expect(body.positions[0]).toMatchObject({
         symbol: "BTC",
@@ -582,6 +625,28 @@ describe("trading routes", () => {
         sizeUsd: 100,
         liquidationPrice: 52_600,
       });
+    });
+
+    it("reports the Armada balance an isolated open draws from, and null when it cannot be read", async () => {
+      imperial.armadaMarginAnswer = () =>
+        jsonResponse(200, {
+          ...recordedTradingReads.armadaMargin,
+          drawableUsd: 42.5,
+        });
+      await startServer();
+      const read = async () =>
+        (
+          await server.inject({
+            method: "GET",
+            url: `/v1/trading/account?wallet=${WALLET}&profileIndex=0&symbol=btc`,
+            headers: AUTHORIZATION,
+          })
+        ).json<TradingAccountResponse>();
+      expect((await read()).openFunding).toEqual({ armadaDrawableUsd: 42.5 });
+      imperial.armadaMarginAnswer = () => jsonResponse(503, { error: "unavailable" });
+      const degraded = await read();
+      expect(degraded.openFunding).toEqual({ armadaDrawableUsd: null });
+      expect(degraded.profile.marginMode).toBe("isolated");
     });
 
     it("finds orders created since a submit when its outcome is unknown", async () => {

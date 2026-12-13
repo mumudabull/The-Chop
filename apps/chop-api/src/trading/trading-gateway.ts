@@ -1,11 +1,12 @@
 // File: apps/chop-api/src/trading/trading-gateway.ts
 // Purpose: every Imperial call the order ticket makes, typed and validated in one place: quote, liquidation
-// preview, open availability, preflight, order placement, and the account reads used after a submit (profiles,
-// positions, live orders, order history). Each call carries the trader's JWT so Imperial meters it per wallet, not
+// preview, open availability, preflight, order placement, and the account reads (profiles, the cross-margin
+// account's open funding, positions, live orders, order history). Each call carries the trader's JWT so Imperial meters it per wallet, not
 // against chop-api's shared server IP. The JWT is passed through for one call and never kept. POST calls are never
 // retried (ImperialClient enforces that); the order POST gets its own, longer timeout.
 
 import {
+  armadaOpenFundingSchema,
   liquidationPreviewSchema,
   liveOrdersResponseSchema,
   mobileOrderResponseSchema,
@@ -17,6 +18,7 @@ import {
   servedQuoteSchema,
   type ImperialAuthorization,
   type ImperialClient,
+  type ValidatedArmadaOpenFunding,
   type ValidatedLiquidationPreview,
   type ValidatedLiveOrders,
   type ValidatedMobileOrderResponse,
@@ -178,6 +180,25 @@ export class TradingGateway {
       "/api/v1/passthrough/users/{wallet}/profiles",
       profilesResponseSchema,
       { path: { wallet: authorization.wallet }, authorization },
+    );
+    return response.data;
+  }
+
+  /**
+   * The cross-margin account's Armada balance that an isolated open draws from before the profile's idle USDC, and
+   * whether the Cross leverage rule binds. Read without `asset`, which selects the cross-margin account.
+   */
+  async armadaOpenFunding(
+    authorization: ImperialAuthorization,
+    profileIndex: number,
+  ): Promise<ValidatedArmadaOpenFunding> {
+    const response = await this.client.getValidated(
+      "/api/v1/armada/margin",
+      armadaOpenFundingSchema,
+      {
+        query: { wallet: authorization.wallet, profileIndex },
+        authorization,
+      },
     );
     return response.data;
   }

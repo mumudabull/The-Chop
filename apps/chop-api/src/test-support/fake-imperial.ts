@@ -109,6 +109,7 @@ export class FakeImperial {
     jsonResponse(200, recordedTradingReads.openAvailability);
   profilesAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.profiles);
   positionsAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.positions);
+  armadaMarginAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.armadaMargin);
   liveOrdersAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.orders);
   orderHistoryAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.orderHistory);
   /** Imperial answers an unknown code with 404 {"error":"Unknown builder code"} (seen live 2026-12-13). */
@@ -159,6 +160,8 @@ export class FakeImperial {
         return this.openAvailabilityAnswer(request);
       case "/api/v1/positions":
         return this.positionsAnswer(request);
+      case "/api/v1/armada/margin":
+        return this.armadaMarginAnswer(request);
       case "/api/v1/orders":
         return this.liveOrdersAnswer(request);
       case "/api/v1/order-history":

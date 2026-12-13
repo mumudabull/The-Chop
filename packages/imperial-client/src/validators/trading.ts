@@ -226,6 +226,28 @@ export const profilesResponseSchema = z.object({
   betaVenues: z.array(z.string()),
 }) satisfies z.ZodType<ValidatedProfiles>;
 
+/* Armada margin: funding for opens -------------------------------------------------------------------------- */
+
+type ArmadaMarginResponse = Schemas["ArmadaMarginResponse"];
+
+/**
+ * The two fields of the cross-margin account that decide how an order is funded and leveraged. `drawableUsd` is the
+ * Armada balance an isolated open draws from before the profile's idle USDC (the spec's `collateralAmount` prose);
+ * `crossRules.leverageBinding` says whether cross orders are held to their market's Cross leverage setting.
+ */
+export type ValidatedArmadaOpenFunding = RequiredNullable<ArmadaMarginResponse, "drawableUsd"> & {
+  readonly crossRules: Pick<ArmadaMarginResponse["crossRules"], "leverageBinding">;
+};
+
+/**
+ * GET /api/v1/armada/margin without `asset` (the cross-margin account). Every money field is null when Imperial
+ * cannot read it, so a missing or null `drawableUsd` comes back as null and callers treat it as unknown, not zero.
+ */
+export const armadaOpenFundingSchema = z.object({
+  drawableUsd: z.number().min(0).nullable().default(null),
+  crossRules: z.object({ leverageBinding: z.boolean() }),
+}) satisfies z.ZodType<ValidatedArmadaOpenFunding>;
+
 /* Open positions --------------------------------------------------------------------------------------------- */
 
 type LifecycleResponse = Schemas["LifecycleResponse"];

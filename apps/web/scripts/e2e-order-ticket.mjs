@@ -5,7 +5,8 @@
 // signed out with no invented fees; signed in, both fees (Imperial's and The Chop's) and Imperial's liquidation price
 // are on screen before submit at desktop and phone widths; Review runs Imperial's preflight; Confirm sends exactly one
 // order with the builder code only when Imperial confirms it, and the quoteId; a refusal shows Imperial's text byte for
-// byte; an unknown outcome leads to a status check and never to a second POST; a position closes in two steps. With
+// byte; an unknown outcome leads to a status check and never to a second POST; a position closes in two steps; a
+// cross margin profile blocks opens and asks for no quote; the Armada balance counts as available. With
 // --screenshots it saves the states for review.
 //
 // The real-funds test (a small order opened and closed on Imperial) is not part of this script: it needs the owner's
@@ -374,6 +375,10 @@ async function run() {
       .waitFor({ timeout: 10_000 });
     await ticket.getByText("Imperial's pre-check passed.").waitFor({ timeout: 10_000 });
     await capture(page, screenshotDirectory, "desktop-1440-08-close-review");
+    // The account read after this close is the next one the ticket makes, so the funding and margin mode changes
+    // checked in step 7b are staged now: an Armada balance to draw from, and a cross (unified) profile.
+    fakeImperial.setArmadaDrawableUsd(30);
+    fakeImperial.setProfileMarginMode("unified");
     await ticket.getByRole("button", { name: "Confirm close", exact: true }).click();
     await ticket
       .getByText(/Position closed|Imperial accepted this order/)
@@ -387,6 +392,33 @@ async function run() {
     await capture(page, screenshotDirectory, "desktop-1440-09-closed");
     writeLine("Position closed through Review and Confirm close.");
     await ticket.getByRole("button", { name: "New order", exact: true }).click();
+
+    // 7b. A cross margin profile blocks opens (banner, no quote, no Review), and the available amount counts the
+    // Armada balance an isolated open draws from. Then the profile returns to isolated for the remaining steps.
+    await ticket.getByText("Cross margin not supported yet").waitFor({ timeout: 15_000 });
+    await ticket.getByText("Available 280.00 USDC").waitFor({ timeout: 5_000 });
+    const quoteRequestsBeforeCross = fakeImperial.requests.filter(
+      (entry) => entry.path === "/api/v1/armada/quote",
+    ).length;
+    await ticket.getByLabel("Collateral").fill("20");
+    await page.waitForTimeout(2_000);
+    const quoteRequestsAfterCross = fakeImperial.requests.filter(
+      (entry) => entry.path === "/api/v1/armada/quote",
+    ).length;
+    if (quoteRequestsAfterCross !== quoteRequestsBeforeCross) {
+      problems.push("[cross] the ticket asked for a quote on a cross margin profile.");
+    }
+    if (!(await ticket.getByRole("button", { name: /^Review / }).isDisabled())) {
+      problems.push("[cross] Review was enabled on a cross margin profile.");
+    }
+    await capture(page, screenshotDirectory, "desktop-1440-10-cross-margin");
+    fakeImperial.setProfileMarginMode("isolated");
+    fakeImperial.setArmadaDrawableUsd(0);
+    // The account is re-read on its 30 s poll.
+    await ticket
+      .getByText("Cross margin not supported yet")
+      .waitFor({ state: "detached", timeout: 40_000 });
+    writeLine("Cross margin profile blocked opens; Armada balance counted as available.");
 
     // 8. Other widths: 1280 and 1024 keep the column; 390 uses the sticky bar and the sheet with a sticky footer.
     for (const width of [1280, 1024]) {

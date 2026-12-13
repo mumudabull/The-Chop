@@ -75,6 +75,8 @@ function reviewBlockText(block: ReviewBlock): string {
       return ORDER_TICKET_COPY.reviewBlockedNoPrice;
     case "market_data_unavailable":
       return ORDER_TICKET_COPY.reviewBlockedMarketData;
+    case "cross_margin":
+      return ORDER_TICKET_COPY.crossMarginBody;
   }
 }
 
@@ -195,7 +197,12 @@ export function OrderTicketBody({ controller, layout }: OrderTicketPartProps) {
             {reviewSummaryText(controller, phase.instruction)}
           </p>
           {isReview ? (
-            <Button variant="ghost" size="compact" onClick={controller.backToDraft}>
+            <Button
+              variant="ghost"
+              size="compact"
+              disabled={isLocked}
+              onClick={controller.backToDraft}
+            >
               {ORDER_TICKET_COPY.editOrder}
             </Button>
           ) : null}
@@ -553,7 +560,9 @@ export function OrderTicketFooter({ controller, layout }: OrderTicketPartProps) 
               ? STATUS_BANNER_COPY.haltedTitle
               : reviewBlock.kind === "stale_prices"
                 ? STATUS_BANNER_COPY.stalePriceTitle
-                : ORDER_TICKET_COPY.quoteUnavailable
+                : reviewBlock.kind === "cross_margin"
+                  ? ORDER_TICKET_COPY.crossMarginTitle
+                  : ORDER_TICKET_COPY.quoteUnavailable
           }
         >
           {reviewBlockText(reviewBlock)}

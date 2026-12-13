@@ -6,7 +6,8 @@
 // /mobile/orders calls change, and lets the test script the next order's answer (accepted, refused with a message,
 // a 503 with an unknown outcome). Sign-in and balances are forwarded to the T4 auth fake, which it starts on the next
 // port; a trading call is accepted only with a JWT that fake issued and has not revoked. Every request is recorded so
-// the test can count order POSTs. Never imported by the app; the web build does not include scripts/.
+// the test can count order POSTs. The profiles' margin mode and the Armada balance (GET /armada/margin) can be set
+// by the test. Never imported by the app; the web build does not include scripts/.
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -69,6 +70,10 @@ export async function startFakeImperialTrading(port, options = {}) {
   /** Queue of scripted answers for POST /mobile/orders; empty means accept. */
   const orderScripts = [];
   let preflightRefusal = null;
+  // Imperial's margin mode string for every profile: "isolated" (recorded default) or "unified" (cross).
+  let profileMarginMode = "isolated";
+  // The cross-margin account's Armada balance an isolated open draws from before idle profile USDC.
+  let armadaDrawableUsd = 0;
   const usdcBaseUnits = options.usdcBaseUnits ?? 250 * MICRO;
 
   function bookFor(wallet) {
@@ -293,6 +298,7 @@ export async function startFakeImperialTrading(port, options = {}) {
         "GET /api/v1/armada/liquidation-preview",
         "GET /api/v1/armada/open-availability",
         "GET /api/v1/positions",
+        "GET /api/v1/armada/margin",
         "GET /api/v1/orders",
         "GET /api/v1/order-history",
         "POST /api/v1/mobile/orders/preflight",
@@ -327,6 +333,11 @@ export async function startFakeImperialTrading(port, options = {}) {
           return sendJson(response, 200, {
             ...recordedTrading.positions,
             dataList: book.positions,
+          });
+        case "GET /api/v1/armada/margin":
+          return sendJson(response, 200, {
+            ...recordedTrading.armadaMargin,
+            drawableUsd: armadaDrawableUsd,
           });
         case "GET /api/v1/orders":
           return sendJson(response, 200, {
@@ -370,7 +381,13 @@ export async function startFakeImperialTrading(port, options = {}) {
         }
         default:
           if (isProfilesRoute) {
-            return sendJson(response, 200, recordedTrading.profiles);
+            return sendJson(response, 200, {
+              ...recordedTrading.profiles,
+              profiles: recordedTrading.profiles.profiles.map((profile) => ({
+                ...profile,
+                marginMode: profileMarginMode,
+              })),
+            });
           }
           return sendJson(response, 404, { error: `fake Imperial has no route ${url.pathname}` });
       }
@@ -399,6 +416,12 @@ export async function startFakeImperialTrading(port, options = {}) {
     },
     setBuilderSummary(summary) {
       builderSummary = summary;
+    },
+    setProfileMarginMode(marginMode) {
+      profileMarginMode = marginMode;
+    },
+    setArmadaDrawableUsd(amountUsd) {
+      armadaDrawableUsd = amountUsd;
     },
     async close() {
       await new Promise((resolve) => {

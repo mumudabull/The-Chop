@@ -288,6 +288,8 @@ const tradingAccountSchema = z.object({
     marginMode: z.enum(["isolated", "cross", "unknown"]),
     positionMode: z.enum(["one_way", "hedge", "unknown"]),
   }),
+  // The cross-margin account's Armada balance an isolated open draws from before idle profile USDC; null = unknown.
+  openFunding: z.object({ armadaDrawableUsd: finiteNumberSchema.min(0).nullable() }),
   positions: z.array(positionViewSchema),
 });
 
