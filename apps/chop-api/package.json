@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
-    "load-test": "tsx --conditions=@the-chop/source scripts/load-test.ts"
+    "load-test": "tsx --conditions=@the-chop/source scripts/load-test.ts",
+    "check:market-directory": "tsx --conditions=@the-chop/source scripts/check-market-directory.ts"
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",

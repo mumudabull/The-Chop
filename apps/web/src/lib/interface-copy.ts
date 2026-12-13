@@ -229,6 +229,95 @@ export const DATA_CHIP_COPY = {
   stateAnnouncement: (stateLabel: string): string => `Market data: ${stateLabel}`,
 } as const;
 
+/**
+ * All markets list and MarketChip strip copy (passdown 2.4 a "All markets" tab and 2.9 U2; spec v1 3.1). Column
+ * names, the search placeholder and the empty search result follow spec v1; the rest is [Proposed] for owner
+ * review. Category labels match Imperial's market groups. Nothing here ranks markets or suggests a trade.
+ */
+export const MARKET_LIST_COPY = {
+  sectionTitle: "All markets",
+  sectionDescription:
+    "Every market listed on Imperial, sorted by symbol. Prices come from The Chop's data service.",
+  searchLabel: "Search markets",
+  searchPlaceholder: "Search by symbol or name",
+  searchShortcutHint: "Press / to search",
+  categoryGroupLabel: "Filter by category",
+  categoryLabels: {
+    all: "All",
+    crypto: "Crypto",
+    equities: "Equities",
+    commodities: "Commodities",
+    fx: "FX",
+    rates: "Rates",
+    pre_ipo: "Pre-IPO",
+    other: "Other",
+  },
+  otherCategoryDescription:
+    "Markets The Chop has not assigned a category to yet. They trade the same way as every other market.",
+  tableCaption:
+    "All markets listed on Imperial with mark price, 24 hour change, funding and status",
+  columnMarket: "Market",
+  columnCategory: "Category",
+  columnMark: "Mark",
+  column24h: "24h",
+  columnFunding: "Funding 1h",
+  columnMaxLeverage: "Max lev.",
+  columnStatus: "Status",
+  columnTrade: "Trade",
+  sortBy: (columnName: string): string => `Sort by ${columnName}`,
+  tradeAction: "Trade",
+  tradeMarketLabel: (symbol: string): string => `Trade ${symbol}`,
+  marketCount: (count: number): string => `${String(count)} ${count === 1 ? "market" : "markets"}`,
+  filteredCount: (shownCount: number, totalCount: number): string =>
+    `Showing ${String(shownCount)} of ${String(totalCount)} markets`,
+  noSearchMatch: (query: string): string => `No market matches "${query}".`,
+  noCategoryMatch: "No markets in this category right now.",
+  clearSearch: "Clear search",
+  showAllCategories: "Show all categories",
+  loadingLabel: "markets",
+  pricesDelayedCaption: "Prices delayed",
+  lastKnownAsOf: (timeText: string): string =>
+    `Showing the last prices received, as of ${timeText}.`,
+  status: {
+    halted: "Halted",
+    maintenance: "Maintenance",
+    backupLiquidity: "Backup liquidity",
+    reduceOnly: "Reduce only",
+    noHalt: "No halt",
+    notChecked: "Not checked",
+    checking: "Checking",
+  },
+  statusDescriptions: {
+    halted: "Imperial reports trading in this market is halted. Open orders may be affected.",
+    haltedWithFills:
+      "Imperial reports this market is halted but keeps filling orders up to a limit during the halt.",
+    maintenance: "Imperial has announced a halt for planned maintenance.",
+    backupLiquidity: "Imperial reports this market is trading on backup liquidity.",
+    reduceOnly: "Imperial only accepts orders that reduce an open position in this market.",
+    noHalt: "Imperial reported no halt when this market was last checked.",
+    notChecked:
+      "Halt status is checked for markets on screen, a few at a time. It has not been checked for this one yet.",
+    staleCheck: "This is an earlier answer; a fresh check was not possible.",
+  },
+  statusFootnote:
+    "Status shows Imperial's halt flags for the markets on screen, checked a few at a time and refreshed every minute, and whether a market only accepts orders that reduce a position. No halt means none was reported at the last check. An asterisk marks an earlier answer, used when a fresh check was not possible.",
+  closedMarketsNote:
+    "Equity, commodity, FX, rates and pre-IPO markets can refuse market orders while the underlying market is closed. Imperial does not publish that state, so it is not shown here.",
+  haltChecksPaused: (seconds: number): string =>
+    `Halt checks are paused while requests are slowed. Resuming in ${formatSeconds(seconds)}.`,
+  stripLabel: "Markets",
+  stripChopGroupLabel: "CHOP Index markets",
+  allMarketsButton: "All markets",
+  pickerTitle: "Choose a market",
+  pickerDescription: "Search every market listed on Imperial.",
+  pickerResultsLabel: "Markets",
+  pickerUnavailable: "The market list is not available right now.",
+  currentMarket: "Current market",
+  notListedTitle: (symbol: string): string => `${symbol} is not listed on Imperial`,
+  notListedBody:
+    "Imperial's market list does not include this symbol right now. Choose a market from the list above.",
+} as const;
+
 /** Placeholder copy for routes whose screens are built by later tasks (passdown 2.9). */
 export const PLACEHOLDER_COPY = {
   notBuiltYet: "Not built yet",

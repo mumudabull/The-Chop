@@ -106,9 +106,12 @@ describe("market-data routes", () => {
     expect(btc).toMatchObject({
       symbol: "BTC",
       marketId: 1,
+      category: "crypto",
+      displayName: "Bitcoin",
       reduceOnly: false,
       priceSource: "rest",
     });
+    expect(body.markets.find((market) => market.symbol === "SPY")?.category).toBe("equities");
     expect(btc?.maxLeverage).toBeGreaterThan(0);
   });
 

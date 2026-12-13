@@ -1,8 +1,9 @@
 // File: apps/web/src/app/page.tsx
-// Purpose: the Board route (/), the default landing page (passdown 2.2). Until the CHOP Regime Radar ships
-// (T9) it explains how the CHOP Index labels markets and states plainly that trading is not available yet.
-// It shows no market or CHOP data, real or simulated.
+// Purpose: the Board route (/), the default landing page (passdown 2.2). It lists every Imperial market with live
+// prices (the All markets list, U2). Until the CHOP Regime Radar ships (T9) it also explains how the CHOP Index
+// labels markets and states plainly that trading is not available yet. It shows no CHOP data, real or simulated.
 
+import { AllMarketsSection } from "@/components/markets/all-markets-section";
 import { PageContainer } from "@/components/page-frame";
 import { DisclaimerLine } from "@/components/ui/compliance-lines";
 import { RegimeLegend } from "@/components/regime-legend";
@@ -10,7 +11,7 @@ import { SNIBBU_ENTRY_SCORE, SNIBBU_EXIT_SCORE } from "@/lib/regimes";
 
 export default function HomePage() {
   return (
-    <PageContainer>
+    <PageContainer width="wide">
       <section className="flex flex-col gap-3">
         <h1 className="text-display">The Chop</h1>
         <p className="max-w-2xl text-body text-ink-muted">
@@ -40,10 +41,12 @@ export default function HomePage() {
       <section className="rounded-card border bg-surface p-4 text-body">
         <p className="font-semibold">Trading is not live yet</p>
         <p className="text-ink-muted">
-          The market board and order ticket are still being built. Nothing on this page connects a
-          wallet or places orders.
+          The CHOP board and the order ticket are still being built. You can browse every market
+          below; nothing on this page places orders.
         </p>
       </section>
+
+      <AllMarketsSection />
     </PageContainer>
   );
 }

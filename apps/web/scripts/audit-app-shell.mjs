@@ -9,7 +9,9 @@
 // Default mode starts `next dev` with NEXT_PUBLIC_CHOP_API_URL pointing at an address nothing listens
 // on, and answers the browser's /health requests inside Playwright with a body in chop-api's exact shape,
 // so the audit needs neither chop-api nor Imperial. That canned body lives only in this script; nothing in
-// the app ships it. A second pass aborts those requests and checks the chip reports Offline.
+// the app ships it. The Board's and trade strip's market requests (/v1/markets, /v1/prices, halt) are
+// answered from the recorded market list in e2e-support. A second pass aborts every chop-api request and
+// checks the chip reports Offline.
 //
 // Usage: pnpm --filter @the-chop/web audit:shell [--screenshots <directory>] [--base-url <url>]
 //   --base-url  audit an already running site (for example `next start` beside a live chop-api) without
@@ -20,6 +22,10 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "playwright";
+import {
+  interceptMarketList,
+  loadRecordedMarketList,
+} from "./e2e-support/market-list-intercepts.mjs";
 import { startDevelopmentServer, stopDevelopmentServer, waitForUrl } from "./next-dev-server.mjs";
 
 const EXECUTION_NOTICE = "Orders placed through The Chop execute on Imperial.";
@@ -89,7 +95,14 @@ function buildInterceptedHealthBody() {
   };
 }
 
-async function interceptHealth(context, mode) {
+async function interceptChopApi(context, mode, recordedMarketList) {
+  if (mode === "offline") {
+    await context.route(`${INTERCEPTED_CHOP_API_ORIGIN}/v1/**`, async (route) => {
+      await route.abort("connectionrefused");
+    });
+  } else {
+    await interceptMarketList(context, INTERCEPTED_CHOP_API_ORIGIN, recordedMarketList);
+  }
   await context.route(`${INTERCEPTED_CHOP_API_ORIGIN}/health`, async (route) => {
     if (mode === "offline") {
       await route.abort("connectionrefused");
@@ -218,7 +231,7 @@ async function auditViewport(browser, baseUrl, viewport, options, problems) {
     deviceScaleFactor: options.screenshotDirectory === undefined ? 1 : 2,
   });
   if (options.interceptMode !== undefined) {
-    await interceptHealth(context, options.interceptMode);
+    await interceptChopApi(context, options.interceptMode, options.recordedMarketList);
   }
   const page = await context.newPage();
   const consoleErrors = [];
@@ -319,6 +332,7 @@ async function main() {
     browser = await chromium.launch(
       executablePath !== undefined && executablePath !== "" ? { executablePath } : {},
     );
+    const recordedMarketList = await loadRecordedMarketList();
     const passes =
       externalBaseUrl === undefined
         ? [
@@ -328,7 +342,13 @@ async function main() {
         : [{ interceptMode: undefined, expectedChipState: "live" }];
     for (const pass of passes) {
       for (const viewport of VIEWPORTS) {
-        await auditViewport(browser, baseUrl, viewport, { ...pass, screenshotDirectory }, problems);
+        await auditViewport(
+          browser,
+          baseUrl,
+          viewport,
+          { ...pass, screenshotDirectory, recordedMarketList },
+          problems,
+        );
       }
     }
   } finally {
