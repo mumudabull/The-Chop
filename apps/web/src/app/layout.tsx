@@ -1,14 +1,13 @@
 // File: apps/web/src/app/layout.tsx
-// Purpose: root App Router layout: global styles, self-hosted Inter font, page metadata and the shared
-// header/footer frame.
+// Purpose: root App Router layout: global styles, self-hosted Inter font, page metadata and the AppShell
+// (top bar, footer, phone tab bar and the DataChip's health poller) around every route.
 
 import "@fontsource-variable/inter";
 import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { AppShell } from "@/components/shell/app-shell";
 
 export const metadata: Metadata = {
   title: {
@@ -21,15 +20,15 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: "#FAFAF9",
+  // Lets the phone tab bar extend under the home indicator; it pads itself by env(safe-area-inset-bottom).
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
-      <body className="flex min-h-dvh flex-col">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
+      <body>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

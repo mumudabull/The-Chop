@@ -1,14 +1,16 @@
 // File: apps/web/src/app/page.tsx
-// Purpose: home page. Until the live Chop board ships (T9) it explains how the CHOP Index labels markets and
-// states plainly that trading is not available yet. It shows no market or CHOP data, real or simulated.
+// Purpose: the Board route (/), the default landing page (passdown 2.2). Until the CHOP Regime Radar ships
+// (T9) it explains how the CHOP Index labels markets and states plainly that trading is not available yet.
+// It shows no market or CHOP data, real or simulated.
 
+import { PageContainer } from "@/components/page-frame";
 import { DisclaimerLine } from "@/components/ui/compliance-lines";
 import { RegimeLegend } from "@/components/regime-legend";
 import { SNIBBU_ENTRY_SCORE, SNIBBU_EXIT_SCORE } from "@/lib/regimes";
 
 export default function HomePage() {
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-12 px-6 py-12">
+    <PageContainer>
       <section className="flex flex-col gap-3">
         <h1 className="text-display">The Chop</h1>
         <p className="max-w-2xl text-body text-ink-muted">
@@ -42,6 +44,6 @@ export default function HomePage() {
           wallet or places orders.
         </p>
       </section>
-    </div>
+    </PageContainer>
   );
 }

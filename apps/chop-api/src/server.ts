@@ -112,6 +112,9 @@ export async function buildServer(
     origin: [...config.cors.allowedOrigins],
     methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    // Retry-After is not a CORS-safelisted response header, so without this the browser hides it and the
+    // web app's DataChip poller cannot wait out a 429 for the time chop-api asked.
+    exposedHeaders: ["Retry-After"],
     credentials: false,
     maxAge: 600,
   });
