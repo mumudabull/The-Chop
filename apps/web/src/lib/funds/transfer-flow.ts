@@ -230,6 +230,19 @@ export function describeRequestFailure(
   return rebuildFailure(title, failure.message);
 }
 
+/**
+ * True when a failed submit may still have reached Solana, so the transfer must be followed by its signature and
+ * never rebuilt: no answer arrived (network, aborted), the answer could not be read, or chop-api answered 5xx. A 4xx
+ * is a definite refusal before anything was sent (chop-api checks the transaction, the session and its own rate limit
+ * before it sends, and a 429 from Solana means the send itself was refused).
+ */
+export function isAmbiguousSubmitFailure(failure: ChopApiFailure): boolean {
+  if (failure.kind !== "http") {
+    return true;
+  }
+  return failure.status === null || failure.status >= 500;
+}
+
 /** A submitted transaction that will not confirm (failed on chain or expired), or is still unconfirmed. */
 export function describeUnconfirmed(
   state: TransferStatus["state"] | "deadline_passed",

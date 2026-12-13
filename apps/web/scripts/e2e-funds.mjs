@@ -5,7 +5,8 @@
 // (e2e-support/test-wallet-init-script.js) signs with a non-extractable in-page key. The test proves that a deposit
 // and a withdrawal go from the header button through the wallet prompt to a confirmed result with an explorer link,
 // that each signed transaction is sent to Solana exactly once, that the ledger and the header balance move by the
-// amount chosen, that amounts above the maximum are blocked, that a declined or altered signature sends nothing,
+// amount chosen, that a submit whose answer is lost is followed by signature rather than rebuilt, that amounts above
+// the maximum are blocked, that a declined or altered signature sends nothing,
 // that Imperial's refusal text is shown verbatim, that the open dialog passes axe, that the phone menu opens the
 // dialog on its own, and that no JWT reaches the console or the server logs.
 //
@@ -370,6 +371,39 @@ async function run() {
     await waitForHeaderBalance(page, "6.50 USDC", problems, "after withdraw");
     writeLine("Imperial's refusal was shown verbatim; a withdrawal of 4 USDC confirmed.");
 
+    // 5b. The submit reaches chop-api and Solana, but its answer never reaches the browser. The dialog must follow
+    // the transaction by the signature it read before submitting, reach the confirmed result, and send nothing twice.
+    {
+      const submitUrl = `${apiOrigin}/v1/funds/transfers/submit`;
+      await page.route(submitUrl, async (route) => {
+        await route.fetch();
+        await route.abort("connectionreset");
+      });
+      await topBarFunds(page).getByRole("button", { name: "Deposit", exact: true }).click();
+      await waitForForm(dialog);
+      await submitAmount(dialog, "1");
+      const lostAnswerResult = dialog.getByTestId("transfer-result");
+      await lostAnswerResult.waitFor({ timeout: STEP_TIMEOUT_MS });
+      const lostAnswerText = (await lostAnswerResult.textContent()) ?? "";
+      if (lostAnswerText !== "Deposited 1.00 USDC to profile 0") {
+        problems.push(`[lost answer] the result reads "${lostAnswerText}".`);
+      }
+      await page.unroute(submitUrl);
+      if (fakeSolanaRpc.sentTransactions.length !== 3) {
+        problems.push(
+          `[lost answer] Solana received ${String(fakeSolanaRpc.sentTransactions.length)} transactions; expected 3.`,
+        );
+      }
+      if (ledger.readProfileUsdc(walletAddress, 0) !== 7_500_000) {
+        problems.push("[lost answer] the ledger did not move exactly 1 USDC into profile 0.");
+      }
+      await dialog.getByRole("button", { name: "Done", exact: true }).click();
+      await waitForHeaderBalance(page, "7.50 USDC", problems, "after lost answer");
+      writeLine(
+        "A lost submit answer was followed by signature to the confirmed result, sent once.",
+      );
+    }
+
     // 6. The submit route never resends: a replay of an already submitted transaction is answered without a send.
     {
       const replay = await fetch(`${apiOrigin}/v1/funds/transfers/submit`, {
@@ -385,7 +419,7 @@ async function run() {
         }),
       });
       const replayBody = await replay.json();
-      if (fakeSolanaRpc.sentTransactions.length !== 2 || replayBody.outcome === "submitted") {
+      if (fakeSolanaRpc.sentTransactions.length !== 3 || replayBody.outcome === "submitted") {
         problems.push(
           `[replay] a replayed transaction was sent again (HTTP ${String(replay.status)}).`,
         );

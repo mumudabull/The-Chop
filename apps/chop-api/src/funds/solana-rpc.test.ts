@@ -5,6 +5,7 @@
 // is never retried and that a lost send answer is reported as an unknown outcome.
 
 import { describe, expect, it } from "vitest";
+import { associatedTokenAddress } from "./associated-token-account.js";
 import {
   FAKE_SOLANA_RPC_URL,
   FakeSolanaRpc,
@@ -47,7 +48,7 @@ describe("SolanaRpcClient", () => {
   it("reads a USDC balance as an exact integer and asks for the USDC mint", async () => {
     const node = new FakeSolanaRpc();
     node.usdcBalances.set(OWNER, 9_007_199_254_740_993n);
-    const balance = await createClient(node).readTokenBalance(OWNER, USDC_MAINNET_MINT);
+    const balance = await createClient(node).readAssociatedTokenBalance(OWNER, USDC_MAINNET_MINT);
 
     expect(balance).toBe(9_007_199_254_740_993n);
     expect(node.calls[0]?.params).toEqual([
@@ -59,7 +60,43 @@ describe("SolanaRpcClient", () => {
 
   it("reads zero for a wallet with no USDC token account", async () => {
     const node = new FakeSolanaRpc();
-    expect(await createClient(node).readTokenBalance(OWNER, USDC_MAINNET_MINT)).toBe(0n);
+    expect(await createClient(node).readAssociatedTokenBalance(OWNER, USDC_MAINNET_MINT)).toBe(0n);
+  });
+
+  it("counts only the associated token account, which is where Imperial deposits from", async () => {
+    const node = new FakeSolanaRpc();
+    const tokenAccount = (pubkey: string, amount: string) => ({
+      pubkey,
+      account: { data: { parsed: { info: { tokenAmount: { amount, decimals: 6 } } } } },
+    });
+    node.overrides.set("getTokenAccountsByOwner", (_call, id) =>
+      rpcResult(id, {
+        value: [
+          tokenAccount("HJt8Tjdsc9ms9i4WCZEzhzr4oyf3ANcdzXrNdLPFqm3M", "7000000"),
+          tokenAccount(associatedTokenAddress(OWNER, USDC_MAINNET_MINT), "2500000"),
+        ],
+      }),
+    );
+    expect(await createClient(node).readAssociatedTokenBalance(OWNER, USDC_MAINNET_MINT)).toBe(
+      2_500_000n,
+    );
+  });
+
+  it("reads zero when the wallet's USDC sits only outside its associated token account", async () => {
+    const node = new FakeSolanaRpc();
+    node.overrides.set("getTokenAccountsByOwner", (_call, id) =>
+      rpcResult(id, {
+        value: [
+          {
+            pubkey: "HJt8Tjdsc9ms9i4WCZEzhzr4oyf3ANcdzXrNdLPFqm3M",
+            account: {
+              data: { parsed: { info: { tokenAmount: { amount: "7000000", decimals: 6 } } } },
+            },
+          },
+        ],
+      }),
+    );
+    expect(await createClient(node).readAssociatedTokenBalance(OWNER, USDC_MAINNET_MINT)).toBe(0n);
   });
 
   it("refuses a token account that does not have USDC's 6 decimals", async () => {
@@ -68,13 +105,14 @@ describe("SolanaRpcClient", () => {
       rpcResult(id, {
         value: [
           {
+            pubkey: associatedTokenAddress(OWNER, USDC_MAINNET_MINT),
             account: { data: { parsed: { info: { tokenAmount: { amount: "5", decimals: 9 } } } } },
           },
         ],
       }),
     );
     const failure = await captureFailure(
-      createClient(node).readTokenBalance(OWNER, USDC_MAINNET_MINT),
+      createClient(node).readAssociatedTokenBalance(OWNER, USDC_MAINNET_MINT),
     );
     expect(failure.kind).toBe("invalid_response");
   });

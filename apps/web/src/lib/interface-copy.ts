@@ -361,7 +361,7 @@ export const FUNDS_COPY = {
   stillPendingDetail:
     "It may still land. Check the explorer before trying again, so the same amount is not moved twice.",
   outcomeUnknownDetail:
-    "The answer from Solana was lost. The Chop is following the transaction by its signature and will not send it again.",
+    "The answer to the submit was lost. The Chop is following the transaction by its signature and will not send it again.",
   refusedTitle: "Imperial did not accept this request",
   buildFailedTitle: "The transaction could not be prepared",
   submitFailedTitle: "The transaction was not sent",

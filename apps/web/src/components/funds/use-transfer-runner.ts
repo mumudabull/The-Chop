@@ -4,13 +4,19 @@
 // Purpose: runs one deposit or withdrawal (T5) step by step: chop-api asks Imperial to build the sponsored
 // transaction, the wallet signs it (the message must come back unchanged), chop-api submits it once, and the runner
 // follows its confirmation until Solana confirms it, it fails or expires, or the deadline passes. No step is ever
-// retried automatically: Try again starts a fresh build, and a transaction whose outcome is unknown is followed by
-// its signature, never resent. A generation counter makes answers from an abandoned run harmless.
+// retried automatically: Try again starts a fresh build, and a transaction whose outcome is unknown (Solana's answer
+// or chop-api's answer to the submit was lost) is followed by its signature, read from the signed bytes before
+// submitting, and is never resent or rebuilt. A generation counter makes answers from an abandoned run harmless.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FUNDS_COPY } from "@/lib/interface-copy";
 import { buildTransfer, readTransferStatus, submitSignedTransfer } from "@/lib/funds/funds-api";
-import { base64ToBytes, bytesToBase64, haveSameMessage } from "@/lib/funds/transaction-bytes";
+import {
+  base64ToBytes,
+  bytesToBase64,
+  haveSameMessage,
+  readTransactionSignature,
+} from "@/lib/funds/transaction-bytes";
 import {
   CONFIRMATION_DEADLINE_MILLISECONDS,
   CONFIRMATION_POLL_MILLISECONDS,
@@ -18,6 +24,7 @@ import {
   describeRequestFailure,
   describeSignFailure,
   describeUnconfirmed,
+  isAmbiguousSubmitFailure,
   type TransferFailureView,
   type TransferFlowState,
   type TransferRequest,
@@ -147,18 +154,34 @@ export function useTransferRunner({
         return;
       }
 
-      // 3. chop-api submits it to Solana exactly once.
-      progress("submitting", null);
+      // 3. chop-api submits it to Solana exactly once. The signature is read from the signed bytes first, so the
+      // transfer can be followed even if the answer to this request never arrives.
+      const localSignature = readTransactionSignature(signed.signedTransaction);
+      if (localSignature === null) {
+        fail(
+          "awaiting_signature",
+          plainFailure(FUNDS_COPY.submitFailedTitle, FUNDS_COPY.transactionAltered),
+        );
+        return;
+      }
+      progress("submitting", localSignature);
       const submitted = await submitSignedTransfer(bytesToBase64(signed.signedTransaction));
       if (!isCurrent()) {
         return;
       }
-      if (!submitted.ok) {
+      let signature: string;
+      let outcomeUnknown: boolean;
+      if (submitted.ok) {
+        signature = submitted.data.signature;
+        outcomeUnknown = submitted.data.outcome === "outcome_unknown";
+      } else if (isAmbiguousSubmitFailure(submitted.failure)) {
+        // It may have been sent: follow it by signature and never offer a rebuild that could move funds twice.
+        signature = localSignature;
+        outcomeUnknown = true;
+      } else {
         fail("submitting", describeRequestFailure(submitted.failure, "submit", Date.now()));
         return;
       }
-      const { signature } = submitted.data;
-      const outcomeUnknown = submitted.data.outcome === "outcome_unknown";
 
       // 4. Follow the signature until Solana confirms, fails or expires it, or the deadline passes. Reads only.
       progress("confirming", signature, outcomeUnknown);

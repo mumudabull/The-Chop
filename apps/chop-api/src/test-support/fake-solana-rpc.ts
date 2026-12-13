@@ -1,11 +1,14 @@
 // File: apps/chop-api/src/test-support/fake-solana-rpc.ts
 // Purpose: a scripted Solana JSON-RPC node for chop-api's deposit and withdraw tests (T5). It answers
-// getTokenAccountsByOwner (one USDC token account per wallet with a set balance), sendTransaction (records each
+// getTokenAccountsByOwner (the wallet's USDC associated token account with a set balance, plus any extra accounts a
+// test adds), sendTransaction (records each
 // transaction it receives and returns its first signature), getSignatureStatuses and isBlockhashValid from scripted
 // state, and lets a test replace any method's answer to simulate failures. Test-only; nothing reaches a network.
 
 import type { FetchImplementation } from "@the-chop/imperial-client";
 import bs58 from "bs58";
+import { associatedTokenAddress } from "../funds/associated-token-account.js";
+import { USDC_MAINNET_MINT } from "../funds/solana-rpc.js";
 import { decodeBase64Strict, decodeTransaction } from "../funds/solana-transaction.js";
 import { jsonResponse } from "./fake-imperial.js";
 
@@ -102,7 +105,7 @@ export class FakeSolanaRpc {
         ? []
         : [
             {
-              pubkey: "AssociatedTokenAccount11111111111111111111111",
+              pubkey: associatedTokenAddress(owner, USDC_MAINNET_MINT),
               account: {
                 data: {
                   program: "spl-token",

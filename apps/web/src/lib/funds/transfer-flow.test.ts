@@ -14,6 +14,7 @@ import {
   describeSignFailure,
   describeUnconfirmed,
   explorerTransactionUrl,
+  isAmbiguousSubmitFailure,
   isTransferBusy,
   maximumForMode,
   type TransferFlowState,
@@ -313,6 +314,33 @@ describe("describeUnconfirmed", () => {
         recovery: "check_explorer",
         signature: SIGNATURE,
       });
+    }
+  });
+});
+
+describe("isAmbiguousSubmitFailure", () => {
+  it("treats a submit with no readable answer or a server error as possibly sent", () => {
+    for (const parts of [
+      { kind: "network", status: null, code: "NETWORK_ERROR" },
+      { kind: "aborted", status: null, code: "ABORTED" },
+      { kind: "invalid_response", status: 200, code: "INVALID_RESPONSE" },
+      { kind: "http", status: 502, code: "SOLANA_UNAVAILABLE" },
+      { kind: "http", status: 504, code: "GATEWAY_TIMEOUT" },
+    ] as const) {
+      expect(isAmbiguousSubmitFailure(failure(parts)), parts.code).toBe(true);
+    }
+  });
+
+  it("treats chop-api's 4xx refusals as definite: nothing was sent", () => {
+    for (const parts of [
+      { status: 401, code: "SESSION_INVALID" },
+      { status: 409, code: "TRANSFER_NOT_FOUND" },
+      { status: 422, code: "TRANSACTION_REJECTED" },
+      { status: 422, code: "SIGNATURE_INVALID" },
+      { status: 429, code: "RATE_LIMITED" },
+      { status: 429, code: "SOLANA_RATE_LIMITED" },
+    ] as const) {
+      expect(isAmbiguousSubmitFailure(failure(parts)), parts.code).toBe(false);
     }
   });
 });

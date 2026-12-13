@@ -37,7 +37,7 @@ export type ImperialFundsTransport = Pick<ImperialClient, "getValidated" | "post
 
 /** The Solana RPC calls this service makes; SolanaRpcClient implements it, tests pass a scripted double. */
 export interface SolanaRpcPort {
-  readTokenBalance(owner: string, mint: string): Promise<bigint>;
+  readAssociatedTokenBalance(owner: string, mint: string): Promise<bigint>;
   sendTransaction(transactionBase64: string): Promise<string>;
   readSignatureStatus(signature: string): Promise<SignatureStatus>;
   isBlockhashValid(blockhash: string): Promise<boolean>;
@@ -277,7 +277,7 @@ export class FundsService {
         profilesResponseSchema,
         { path: { wallet }, authorization },
       ),
-      this.rpc.readTokenBalance(wallet, this.usdcMint),
+      this.rpc.readAssociatedTokenBalance(wallet, this.usdcMint),
       // No `asset`: the profile's Cross margin account. The owner's JWT returns the owner's figures (spec).
       this.imperial.getValidated("/api/v1/armada/margin", armadaMarginWithdrawalSchema, {
         query: { wallet, profileIndex },

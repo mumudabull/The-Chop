@@ -3,7 +3,8 @@
 // network and no real funds. A FundsLedger holds USDC per wallet and per Imperial profile and builds transactions
 // shaped like Imperial's POST /deposit/build-tx answer: real Solana wire format, a fee sponsor in signature slot 0
 // that has already signed with a throwaway ed25519 key, and the user's wallet in slot 1, left empty. The fake JSON-RPC
-// node answers getTokenAccountsByOwner, sendTransaction, getSignatureStatuses and isBlockhashValid; a transaction it
+// node answers getTokenAccountsByOwner (the wallet's USDC associated token account, the only account chop-api counts),
+// sendTransaction, getSignatureStatuses and isBlockhashValid; a transaction it
 // receives moves the ledger's USDC only if its message is one the ledger built and every signature verifies.
 // Never imported by the app; the web build does not include scripts/.
 
@@ -20,6 +21,65 @@ import bs58 from "bs58";
 
 const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
 const SIGNATURE_BYTES = 64;
+
+// Associated token account derivation, the same rules as apps/chop-api/src/funds/associated-token-account.ts (which
+// is tested against Solana's reference libraries). Repeated here because this script runs as plain JavaScript.
+const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const SPL_TOKEN_PROGRAM_ID = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const ASSOCIATED_TOKEN_PROGRAM_ID = "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
+const FIELD_PRIME = 2n ** 255n - 19n;
+const CURVE_D = 37095705934669439343138083508754565189542113879843219016388785533085940283555n;
+
+function modulo(value) {
+  const remainder = value % FIELD_PRIME;
+  return remainder >= 0n ? remainder : remainder + FIELD_PRIME;
+}
+
+function modularPower(base, exponent) {
+  let result = 1n;
+  let factor = modulo(base);
+  let remaining = exponent;
+  while (remaining > 0n) {
+    if ((remaining & 1n) === 1n) {
+      result = modulo(result * factor);
+    }
+    factor = modulo(factor * factor);
+    remaining >>= 1n;
+  }
+  return result;
+}
+
+function isOnEd25519Curve(bytes) {
+  const littleEndian = Uint8Array.from(bytes);
+  littleEndian[31] &= 0x7f;
+  let y = 0n;
+  for (let index = 31; index >= 0; index -= 1) {
+    y = (y << 8n) | BigInt(littleEndian[index]);
+  }
+  y = modulo(y);
+  const ySquared = modulo(y * y);
+  const xSquared = modulo(
+    modulo(ySquared - 1n) * modularPower(modulo(CURVE_D * ySquared + 1n), FIELD_PRIME - 2n),
+  );
+  return xSquared === 0n || modularPower(xSquared, (FIELD_PRIME - 1n) / 2n) === 1n;
+}
+
+function associatedTokenAddress(owner) {
+  for (let bump = 255; bump >= 0; bump -= 1) {
+    const candidate = createHash("sha256")
+      .update(bs58.decode(owner))
+      .update(bs58.decode(SPL_TOKEN_PROGRAM_ID))
+      .update(bs58.decode(USDC_MINT))
+      .update(Uint8Array.of(bump))
+      .update(bs58.decode(ASSOCIATED_TOKEN_PROGRAM_ID))
+      .update(Buffer.from("ProgramDerivedAddress", "utf8"))
+      .digest();
+    if (!isOnEd25519Curve(candidate)) {
+      return bs58.encode(candidate);
+    }
+  }
+  throw new Error("no associated token address");
+}
 
 function encodeCompactU16(value) {
   const bytes = [];
@@ -257,7 +317,7 @@ export async function startFakeSolanaRpc(port, ledger) {
           context,
           value: [
             {
-              pubkey: bs58.encode(randomBytes(32)),
+              pubkey: associatedTokenAddress(params[0]),
               account: {
                 data: {
                   parsed: { info: { tokenAmount: { amount: String(baseUnits), decimals: 6 } } },

@@ -1,12 +1,13 @@
 // File: apps/chop-api/src/funds/solana-rpc.ts
-// Purpose: chop-api's Solana JSON-RPC client for deposit and withdraw (T5). It reads a wallet's USDC balance (the
-// deposit maximum), sends a fully signed transaction exactly once, and reads a signature's confirmation status and
+// Purpose: chop-api's Solana JSON-RPC client for deposit and withdraw (T5). It reads the USDC in a wallet's
+// associated token account (the deposit maximum), sends a fully signed transaction exactly once, and reads a signature's confirmation status and
 // whether a blockhash is still valid. Every answer is validated with Zod. The RPC address stays server-side, so a
 // paid RPC key never reaches the browser. sendTransaction is never retried here: a lost answer is reported as
 // "outcome unknown" and the caller follows the transaction by its signature instead of sending it again.
 
 import { z } from "zod";
 import type { FetchImplementation } from "@the-chop/imperial-client";
+import { associatedTokenAddress } from "./associated-token-account.js";
 
 /**
  * Circle's USDC mint on Solana mainnet. [Assumption] Imperial's profiles hold this mint: the spec says profiles
@@ -67,10 +68,11 @@ const rpcEnvelopeSchema = z.union([
 
 const simulationLogsSchema = z.object({ logs: z.array(z.string()).nullable().optional() });
 
-/** getTokenAccountsByOwner with jsonParsed encoding: only the token amount is read. */
+/** getTokenAccountsByOwner with jsonParsed encoding: the account address and its token amount are read. */
 const tokenAccountsSchema = z.object({
   value: z.array(
     z.object({
+      pubkey: z.string(),
       account: z.object({
         data: z.object({
           parsed: z.object({
@@ -120,10 +122,12 @@ export class SolanaRpcClient {
   }
 
   /**
-   * The wallet's USDC in base units, summed over every token account it owns for the USDC mint (normally one, the
-   * associated token account). Returns a bigint because a u64 balance can exceed Number's exact range.
+   * The balance of the owner's associated token account for `mint`, in base units; 0 when it has none. Imperial's
+   * build-tx moves deposits from that account only (spec, BuildDepositTxRequest.mode), so USDC in any other token
+   * account the wallet owns is not counted. Returns a bigint because a u64 balance can exceed Number's exact range.
    */
-  async readTokenBalance(owner: string, mint: string): Promise<bigint> {
+  async readAssociatedTokenBalance(owner: string, mint: string): Promise<bigint> {
+    const associatedAddress = associatedTokenAddress(owner, mint);
     const result = await this.call(
       "getTokenAccountsByOwner",
       [owner, { mint }, { encoding: "jsonParsed", commitment: "confirmed" }],
@@ -132,6 +136,9 @@ export class SolanaRpcClient {
     );
     let total = 0n;
     for (const tokenAccount of result.value) {
+      if (tokenAccount.pubkey !== associatedAddress) {
+        continue;
+      }
       const { amount, decimals } = tokenAccount.account.data.parsed.info.tokenAmount;
       if (decimals !== USDC_DECIMALS) {
         throw new SolanaRpcError({

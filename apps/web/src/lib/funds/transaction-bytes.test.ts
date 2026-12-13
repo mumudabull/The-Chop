@@ -1,13 +1,16 @@
 // File: apps/web/src/lib/funds/transaction-bytes.test.ts
 // Purpose: unit tests for the browser's transaction checks (T5): reading the message after the signature slots,
-// detecting a wallet that changed the message while signing, and base64 round trips.
+// detecting a wallet that changed the message while signing, reading the transaction's signature before submitting,
+// and base64 round trips.
 
+import bs58 from "bs58";
 import { describe, expect, it } from "vitest";
 import {
   base64ToBytes,
   bytesToBase64,
   haveSameMessage,
   readMessageBytes,
+  readTransactionSignature,
 } from "./transaction-bytes";
 
 const SIGNATURE_BYTES = 64;
@@ -91,5 +94,22 @@ describe("base64 conversion", () => {
     const text = bytesToBase64(allBytes);
     expect(text).toBe(Buffer.from(allBytes).toString("base64"));
     expect(Array.from(base64ToBytes(text))).toEqual(Array.from(allBytes));
+  });
+});
+
+describe("readTransactionSignature", () => {
+  it("returns the first signature in base58, the transaction's id on Solana", () => {
+    const firstSignature = Uint8Array.from({ length: 64 }, (_, index) => index + 1);
+    const transaction = serializeTransaction([firstSignature, filledSignature(9)], MESSAGE);
+    expect(readTransactionSignature(transaction)).toBe(bs58.encode(firstSignature));
+  });
+
+  it("returns null while the first slot is empty, with no signatures, or for malformed bytes", () => {
+    expect(
+      readTransactionSignature(serializeTransaction([filledSignature(0)], MESSAGE)),
+    ).toBeNull();
+    expect(readTransactionSignature(serializeTransaction([], MESSAGE))).toBeNull();
+    expect(readTransactionSignature(Uint8Array.from([1, 2, 3]))).toBeNull();
+    expect(readTransactionSignature(new Uint8Array())).toBeNull();
   });
 });
