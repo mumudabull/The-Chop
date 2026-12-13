@@ -1,0 +1,24 @@
+# File: .dockerignore
+# Purpose: keeps local build output, dependencies, secrets and tooling state out of Docker build contexts (used by
+# apps/chop-api/Dockerfile, which builds from the repository root). Installs happen inside the image from the
+# lockfile, so host node_modules and dist folders must never be copied in.
+
+**/node_modules
+**/dist
+**/.next
+**/out
+**/coverage
+**/*.tsbuildinfo
+**/next-env.d.ts
+
+# Environment files hold real values on developer machines; the image is configured at run time instead.
+**/.env
+**/.env.*
+!**/.env.example
+
+.git
+.github
+**/*.log
+**/.DS_Store
+.idea
+.vscode
