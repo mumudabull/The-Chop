@@ -15,7 +15,7 @@ The CHOP Index describes how a market has moved. It is not a trade signal.
 | Path                       | What it is                                                                           |
 | -------------------------- | ------------------------------------------------------------------------------------ |
 | `apps/web`                 | Next.js App Router front end (TypeScript, Tailwind CSS v4, Inter, lucide-react).     |
-| `apps/chop-api`            | Fastify backend: will proxy Imperial market data and forward trading calls.          |
+| `apps/chop-api`            | Fastify backend: cached Imperial market-data proxy (see its README); trading later.  |
 | `packages/imperial-client` | Typed Imperial API client generated from the official OpenAPI spec (see its README). |
 | `packages/tsconfig`        | Shared strict TypeScript presets (`base`, `node`, `nextjs`).                         |
 | `packages/eslint-config`   | Shared ESLint flat configs (strict type-aware TypeScript, plus Next.js rules).       |
@@ -75,6 +75,10 @@ Imperial client tooling (network access to api.imperial.trade required):
 - `pnpm --filter @the-chop/imperial-client gen:imperial` refreshes the committed OpenAPI snapshot and regenerates
   the types.
 - `pnpm --filter @the-chop/imperial-client fetch:markets` prints Imperial's live market list.
+- `pnpm --filter @the-chop/chop-api load-test` runs the 1,000-visitor load test against live Imperial (`--offline`
+  uses recorded responses instead).
+
+Behind an HTTP proxy (cloud sandboxes), Node's fetch and WebSocket need `NODE_USE_ENV_PROXY=1` to reach Imperial.
 
 ## Rules that apply to every change
 
@@ -94,3 +98,5 @@ Imperial client tooling (network access to api.imperial.trade required):
 - **[Open]** Use of Imperial's name and logo. Only the plain execution statement in the footer for now.
 - **[Open]** Imperial spec gaps (builder fee preview, candles, revoke-all, idempotency keys) are listed in
   `packages/imperial-client/README.md`.
+- **[Open]** No bulk halt endpoint, so chop-api fetches halt status per market on demand under a budget (see
+  `apps/chop-api/README.md`).

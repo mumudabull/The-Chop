@@ -1,0 +1,143 @@
+{
+  "//": "File: apps/chop-api/src/test-support/recorded-market-stream-frames.json. Purpose: test fixture; verbatim frames received from Imperial's public market WebSocket (wss://api.imperial.trade/ws/market) after subscribing to Armada tickers for the seven CHOP Index markets and sending one ping, recorded 2026-12-13T13:24:28.790Z. Frame 1 is the subscribe snapshot. Used only by tests and the offline load test; never shipped to runtime.",
+  "recordedAt": "2026-12-13T13:24:28.790Z",
+  "source": "wss://api.imperial.trade/ws/market",
+  "frames": [
+    {
+      "type": "armada_tickers",
+      "tickers": [
+        {
+          "symbol": "BTC",
+          "mark_price": 47783.5,
+          "daily_price_change_pct": -0.45663337048340225,
+          "best_bid": 47778.9,
+          "best_ask": 47780.7,
+          "observed_at_unix_ms": 1797168266568
+        },
+        {
+          "symbol": "ETH",
+          "mark_price": 1475.05,
+          "daily_price_change_pct": 0.2753360119108319,
+          "best_bid": 1474.8,
+          "best_ask": 1474.88,
+          "observed_at_unix_ms": 1797168266568
+        },
+        {
+          "symbol": "NVDA",
+          "mark_price": 128.155,
+          "daily_price_change_pct": 0.14764471525662057,
+          "best_bid": 128.191,
+          "best_ask": 128.199,
+          "observed_at_unix_ms": 1797168266118
+        },
+        {
+          "symbol": "QQQ",
+          "mark_price": 643.63,
+          "daily_price_change_pct": 0.08863180482343612,
+          "best_bid": 643.68,
+          "best_ask": 643.74,
+          "observed_at_unix_ms": 1797168264434
+        },
+        {
+          "symbol": "SOL",
+          "mark_price": 57.46,
+          "daily_price_change_pct": -0.8934269304403318,
+          "best_bid": 57.453,
+          "best_ask": 57.454,
+          "observed_at_unix_ms": 1797168266568
+        },
+        {
+          "symbol": "SPY",
+          "mark_price": 709.17,
+          "daily_price_change_pct": -0.0028196813760045115,
+          "best_bid": 709.27,
+          "best_ask": 709.28,
+          "observed_at_unix_ms": 1797168266068
+        },
+        {
+          "symbol": "TSLA",
+          "mark_price": 352.69,
+          "daily_price_change_pct": 0.08228817887747573,
+          "best_bid": 352.71,
+          "best_ask": 352.76,
+          "observed_at_unix_ms": 1797168264434
+        }
+      ],
+      "removed": [],
+      "full": true
+    },
+    {
+      "type": "armada_tickers",
+      "tickers": [
+        {
+          "symbol": "BTC",
+          "mark_price": 47782,
+          "daily_price_change_pct": -0.45663337048340225,
+          "best_bid": 47778.9,
+          "best_ask": 47779,
+          "observed_at_unix_ms": 1797168267568
+        },
+        {
+          "symbol": "ETH",
+          "mark_price": 1475.01,
+          "daily_price_change_pct": 0.2753360119108319,
+          "best_bid": 1474.8,
+          "best_ask": 1474.85,
+          "observed_at_unix_ms": 1797168267568
+        },
+        {
+          "symbol": "SOL",
+          "mark_price": 57.46,
+          "daily_price_change_pct": -0.8934269304403318,
+          "best_bid": 57.45,
+          "best_ask": 57.451,
+          "observed_at_unix_ms": 1797168267568
+        }
+      ],
+      "removed": [],
+      "full": false
+    },
+    {
+      "type": "pong"
+    },
+    {
+      "type": "armada_tickers",
+      "tickers": [
+        {
+          "symbol": "BTC",
+          "mark_price": 47781.5,
+          "daily_price_change_pct": -0.45663337048340225,
+          "best_bid": 47778.9,
+          "best_ask": 47781.2,
+          "observed_at_unix_ms": 1797168268569
+        },
+        {
+          "symbol": "ETH",
+          "mark_price": 1474.96,
+          "daily_price_change_pct": 0.2753360119108319,
+          "best_bid": 1474.81,
+          "best_ask": 1474.95,
+          "observed_at_unix_ms": 1797168268569
+        },
+        {
+          "symbol": "NVDA",
+          "mark_price": 128.155,
+          "daily_price_change_pct": 0.14764471525662057,
+          "best_bid": 128.2,
+          "best_ask": 128.207,
+          "observed_at_unix_ms": 1797168268068
+        },
+        {
+          "symbol": "SOL",
+          "mark_price": 57.459,
+          "daily_price_change_pct": -0.8934269304403318,
+          "best_bid": 57.45,
+          "best_ask": 57.451,
+          "observed_at_unix_ms": 1797168268118
+        }
+      ],
+      "removed": [],
+      "full": false
+    }
+  ]
+}

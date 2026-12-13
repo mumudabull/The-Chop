@@ -1,5 +1,5 @@
 {
-  "//": "File: packages/imperial-client/package.json. Purpose: manifest for @the-chop/imperial-client, the only module in the repo that talks to Imperial's HTTP API (types generated from the official OpenAPI spec, plus a typed client with timeouts, retries, rate limiting and error mapping).",
+  "//": "File: packages/imperial-client/package.json. Purpose: manifest for @the-chop/imperial-client, the only module in the repo that talks to Imperial: its HTTP API (types generated from the official OpenAPI spec, plus a typed client with timeouts, retries, rate limiting and error mapping) and its public market-data WebSocket. The \"@the-chop/source\" export condition points workspace tools (Vitest, tsx in dev) at the TypeScript source so tests and dev runs need no prior build; production Node resolves \"default\" (dist).",
   "name": "@the-chop/imperial-client",
   "version": "0.1.0",
   "private": true,
@@ -7,6 +7,7 @@
   "exports": {
     ".": {
       "types": "./src/index.ts",
+      "@the-chop/source": "./src/index.ts",
       "default": "./dist/index.js"
     }
   },

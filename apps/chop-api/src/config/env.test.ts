@@ -1,5 +1,6 @@
 // File: apps/chop-api/src/config/env.test.ts
-// Purpose: unit tests for chop-api environment validation: defaults, parsing, and production safeguards.
+// Purpose: unit tests for chop-api environment validation: defaults, parsing, production safeguards, and the
+// market-data settings including the check that planned Imperial traffic fits the documented budget.
 
 import { describe, expect, it } from "vitest";
 import { ConfigValidationError, loadConfig } from "./env.js";
@@ -55,5 +56,70 @@ describe("loadConfig", () => {
     expect(() =>
       loadConfig({ NODE_ENV: "production", CHOP_API_ALLOWED_ORIGINS: "http://snibbu.fun" }),
     ).toThrow(/must use https/);
+  });
+
+  it("applies the plan's market-data defaults (markets 60 s, prices 2 s, halts 5 s)", () => {
+    const config = loadConfig({});
+
+    expect(config.marketData).toEqual({
+      imperialBaseUrl: "https://api.imperial.trade",
+      streamEnabled: true,
+      catalogRefreshMilliseconds: 60_000,
+      fallbackPriceRefreshMilliseconds: 2_000,
+      haltCacheMilliseconds: 5_000,
+      haltUpstreamRequestsPerMinute: 240,
+    });
+    expect(config.visitorRateLimit.requestsPerMinute).toBe(300);
+  });
+
+  it("parses market-data overrides and normalizes the Imperial URL to an origin", () => {
+    const config = loadConfig({
+      CHOP_API_IMPERIAL_BASE_URL: "https://api.imperial.trade/",
+      CHOP_API_MARKET_STREAM_ENABLED: "false",
+      CHOP_API_CATALOG_REFRESH_SECONDS: "120",
+      CHOP_API_PRICE_FALLBACK_REFRESH_SECONDS: "3",
+      CHOP_API_HALT_CACHE_SECONDS: "10",
+      CHOP_API_HALT_UPSTREAM_PER_MINUTE: "120",
+      CHOP_API_RATE_LIMIT_PER_MINUTE: "600",
+    });
+
+    expect(config.marketData).toEqual({
+      imperialBaseUrl: "https://api.imperial.trade",
+      streamEnabled: false,
+      catalogRefreshMilliseconds: 120_000,
+      fallbackPriceRefreshMilliseconds: 3_000,
+      haltCacheMilliseconds: 10_000,
+      haltUpstreamRequestsPerMinute: 120,
+    });
+    expect(config.visitorRateLimit.requestsPerMinute).toBe(600);
+  });
+
+  it("refuses settings whose planned Imperial traffic exceeds the documented budget", () => {
+    // 60 fallback polls (every 1 s) + 500 halt calls = 560 per minute, above 90% of 600.
+    expect(() =>
+      loadConfig({
+        CHOP_API_PRICE_FALLBACK_REFRESH_SECONDS: "1",
+        CHOP_API_HALT_UPSTREAM_PER_MINUTE: "500",
+      }),
+    ).toThrow(/Imperial requests per minute/);
+  });
+
+  it("refuses a fallback poll slower than the regular market list refresh", () => {
+    expect(() =>
+      loadConfig({
+        CHOP_API_CATALOG_REFRESH_SECONDS: "10",
+        CHOP_API_PRICE_FALLBACK_REFRESH_SECONDS: "20",
+      }),
+    ).toThrow(ConfigValidationError);
+  });
+
+  it("requires an https Imperial URL in production", () => {
+    expect(() =>
+      loadConfig({
+        NODE_ENV: "production",
+        CHOP_API_ALLOWED_ORIGINS: "https://snibbu.fun",
+        CHOP_API_IMPERIAL_BASE_URL: "http://127.0.0.1:9000",
+      }),
+    ).toThrow(/CHOP_API_IMPERIAL_BASE_URL/);
   });
 });

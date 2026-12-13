@@ -1,0 +1,27 @@
+{
+  "//": "File: apps/chop-api/src/test-support/recorded-halt-status.json. Purpose: test fixture; verbatim bodies of real GET https://api.imperial.trade/api/v1/armada/halt responses recorded 2026-12-13T13:23Z (asset=BTC and asset=SPY answered 200; an unlisted asset answered HTTP 400). Used only by tests and the offline load test; never shipped to runtime.",
+  "recordedAt": "2026-12-13T13:23:00Z",
+  "source": "GET https://api.imperial.trade/api/v1/armada/halt",
+  "btc": {
+    "market": "BTC",
+    "halted": false,
+    "haltedSinceMs": null,
+    "planned": false,
+    "warehoused": false,
+    "failover": false
+  },
+  "spy": {
+    "market": "SPY",
+    "halted": false,
+    "haltedSinceMs": null,
+    "planned": false,
+    "warehoused": false,
+    "failover": false
+  },
+  "unlisted": {
+    "status": 400,
+    "body": {
+      "error": "Market not listed"
+    }
+  }
+}
