@@ -6,7 +6,9 @@
 // be confirmed before the children render. [Open] This is the T4 placeholder for T11: Imperial's required wording,
 // whether acceptance must be recorded with Imperial (GET/POST /armada/risk-acceptances), and the edge geo gate
 // and /blocked page all arrive with T11. Until then acceptance is held in this tab's memory for the signed-in
-// wallet only, like the session itself.
+// wallet only, like the session itself. When a session expires or is refused under a view that was already
+// open, the view stays mounted but inert (no input, hidden from assistive technology) behind the re-sign sheet,
+// so a half-filled ticket survives signing again with the same wallet.
 
 import { ExternalLink, ShieldAlert, Wallet } from "lucide-react";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
@@ -148,6 +150,15 @@ export function TradingGate({ children }: TradingGateProps) {
     eligibilityAcknowledgements.getVersion,
     SERVER_VERSION,
   );
+
+  if (session.status === "expired" && eligibilityAcknowledgements.has(session.wallet)) {
+    // Keep the existing view and its local state; `inert` blocks every action until the wallet signs again.
+    return (
+      <div inert aria-hidden="true" data-testid="trading-gate-suspended">
+        {children}
+      </div>
+    );
+  }
 
   if (session.status !== "signed_in") {
     return (

@@ -77,6 +77,16 @@ describe("chop-api server", () => {
     expect(response.headers["access-control-allow-origin"]).toBe("https://snibbu.fun");
   });
 
+  it("exposes Retry-After to allowed browser origins so throttled clients can count down", async () => {
+    const response = await server.inject({
+      method: "GET",
+      url: "/health",
+      headers: { origin: "https://snibbu.fun" },
+    });
+
+    expect(response.headers["access-control-expose-headers"]).toBe("Retry-After");
+  });
+
   it("does not grant CORS to unknown origins", async () => {
     const response = await server.inject({
       method: "GET",
