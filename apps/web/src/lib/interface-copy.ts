@@ -284,3 +284,45 @@ export const TRANSPARENCY_COPY = {
     "Shell Points rules and the weekly ledger will be published here when Rewards opens in preview.",
   ledgerNotLive: "Not published yet",
 } as const;
+
+/**
+ * CHOP Index section of the Board (T8 grading). [Proposed] wording, owner review pending. Grades describe
+ * how sideways a market has been; no string calls a grade good, bad, strong or weak, or links it to a side.
+ */
+export const CHOP_INDEX_COPY = {
+  sectionTitle: "CHOP Index",
+  sectionDescription:
+    "Every tracked market gets a CHOP grade from A to D each day, from how sideways it has traded over the last 14 days. A is deep chop, D is a one-way move.",
+  headlineLabel: "Headline index",
+  headlineDescription: "Half crypto, half stocks, each half split evenly across its markets.",
+  basketCountSuffix: "markets",
+  scoreLabel: "Score",
+  gradeLabel: "Grade",
+  marketsHeading: "Market grades",
+  marketColumn: "Market",
+  gradeColumn: "Grade",
+  scoreColumn: "CHOP score, 30 days",
+  regimeColumn: "Regime",
+  moveColumn: "14-day move",
+  previewColumn: "Today so far",
+  tradeColumn: "Trade",
+  tradeAction: "Trade",
+  previewNotAvailable: "Not yet",
+  previewDescription:
+    "Today so far is a live preview from the forming daily candle. The grade, regime and streak only change at the 00:00 UTC close.",
+  asOfPrefix: "Grades as of the",
+  asOfSuffix: "close (00:00 UTC)",
+  computedPrefix: "Computed",
+  sourceLine: "Daily candles from Pyth Benchmarks. Refreshed every 15 minutes.",
+  scaleHeading: "How grades are set",
+  scaleDescription:
+    "The grade buckets the 0 to 100 CHOP score on the same lines the trade chart draws. A market enters the Snibbu range at 61.8, which is also where grade A starts.",
+  snibbuZoneLabel: "Snibbu range from 61.8",
+  unavailableTitle: "CHOP grades are not available right now",
+  unavailableDescription:
+    "The price history behind the grades could not be loaded. The page tries again every 15 minutes.",
+  marketUnavailable: "No grade",
+  basketIncompletePrefix: "Waiting on",
+  streakApproximateSuffix: "+",
+  sparklineDescriptionPrefix: "CHOP score over the last",
+} as const;

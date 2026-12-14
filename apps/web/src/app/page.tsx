@@ -1,23 +1,33 @@
 // File: apps/web/src/app/page.tsx
-// Purpose: the Board route (/), the default landing page (passdown 2.2). Until the CHOP Regime Radar ships
-// (T9) it explains how the CHOP Index labels markets and states plainly that trading is not available yet.
-// It shows no market or CHOP data, real or simulated.
+// Purpose: the Board route (/), the default landing page (passdown 2.2). Leads with the CHOP Index: the
+// headline and basket grades and each tracked market's A to D CHOP grade, computed on the server from
+// daily candles and refreshed every 15 minutes (T8 grading). Below that it explains the regime labels and
+// states plainly that trading is not available yet. Live prices, funding and the All markets tab join the
+// Board in T9 / U2.
 
+import { ChopIndexSection } from "@/components/chop-index/chop-index-section";
 import { PageContainer } from "@/components/page-frame";
-import { DisclaimerLine } from "@/components/ui/compliance-lines";
 import { RegimeLegend } from "@/components/regime-legend";
+import { loadChopIndexForPage } from "@/lib/chop-index/server-snapshot";
 import { SNIBBU_ENTRY_SCORE, SNIBBU_EXIT_SCORE } from "@/lib/regimes";
 
-export default function HomePage() {
+// Incremental static regeneration: serve the cached page and rebuild it in the background at most every
+// 15 minutes. Must equal CHOP_INDEX_REVALIDATE_SECONDS; Next.js needs a literal here, not an import.
+export const revalidate = 900;
+
+export default async function HomePage() {
+  const chopIndexSnapshot = await loadChopIndexForPage();
   return (
     <PageContainer>
       <section className="flex flex-col gap-3">
         <h1 className="text-display">The Chop</h1>
         <p className="max-w-2xl text-body text-ink-muted">
-          A trading screen where every market carries its CHOP regime, so you can see what kind of
-          market it has been before you open the ticket.
+          A trading screen where every market carries its CHOP grade and regime, so you can see what
+          kind of market it has been before you open the ticket.
         </p>
       </section>
+
+      <ChopIndexSection snapshot={chopIndexSnapshot} />
 
       <section className="flex flex-col gap-4">
         <h2 className="text-title">How the CHOP Index reads a market</h2>
@@ -34,14 +44,13 @@ export default function HomePage() {
           </p>
         </div>
         <RegimeLegend />
-        <DisclaimerLine />
       </section>
 
       <section className="rounded-card border bg-surface p-4 text-body">
         <p className="font-semibold">Trading is not live yet</p>
         <p className="text-ink-muted">
-          The market board and order ticket are still being built. Nothing on this page connects a
-          wallet or places orders.
+          The order ticket is still being built. Nothing on this page connects a wallet or places
+          orders.
         </p>
       </section>
     </PageContainer>
