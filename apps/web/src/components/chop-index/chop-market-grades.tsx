@@ -160,7 +160,7 @@ function MarketGradesTable({ markets, newestDayStartUnixSeconds }: ChopMarketGra
                 {result.status === "ready" ? (
                   <>
                     <td className="px-3 py-3">
-                      <ChopGradeMark grade={result.reading.latestDay.grade} showName="wide-only" />
+                      <ChopGradeMark grade={result.reading.latestDay.grade} />
                     </td>
                     <td className="px-3 py-3">
                       <span className="inline-flex items-center gap-3">

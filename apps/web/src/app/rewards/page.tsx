@@ -13,6 +13,7 @@ export default function RewardsPage() {
   return (
     <RoutePlaceholder
       title={PLACEHOLDER_COPY.rewardsTitle}
+      showSnibbu
       description={PLACEHOLDER_COPY.rewardsDescription}
     />
   );

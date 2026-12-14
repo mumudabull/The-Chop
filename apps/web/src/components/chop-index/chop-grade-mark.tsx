@@ -18,11 +18,8 @@ export interface ChopGradeMarkProps {
   /** Null renders an outlined dash for "no grade". */
   readonly grade: ChopGradeLetter | null;
   readonly size?: ChopGradeMarkSize;
-  /**
-   * Shows the grade's short name ("Deep chop") after the letter: always, never, or only from 1280px where
-   * the market table has room for it.
-   */
-  readonly showName?: boolean | "wide-only";
+  /** Shows the grade's short name ("Deep chop") after the letter. */
+  readonly showName?: boolean;
   readonly className?: string;
 }
 
@@ -50,14 +47,8 @@ export function ChopGradeMark({
           ? `CHOP grade ${DATA_LABEL_COPY.notAvailable.toLowerCase()}`
           : `CHOP grade ${gradeDefinition.letter}, ${gradeDefinition.name.toLowerCase()}`}
       </span>
-      {showName !== false && gradeDefinition !== null ? (
-        <span
-          aria-hidden="true"
-          className={joinClassNames(
-            "text-body font-medium whitespace-nowrap text-ink",
-            showName === "wide-only" ? "hidden xl:inline" : null,
-          )}
-        >
+      {showName && gradeDefinition !== null ? (
+        <span aria-hidden="true" className="text-body font-medium whitespace-nowrap text-ink">
           {gradeDefinition.name}
         </span>
       ) : null}

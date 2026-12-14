@@ -318,6 +318,7 @@ export const CHOP_INDEX_COPY = {
   scaleDescription:
     "The grade buckets the 0 to 100 CHOP score on the same lines the trade chart draws. A market enters the Snibbu range at 61.8, which is also where grade A starts.",
   snibbuZoneLabel: "Snibbu range from 61.8",
+  scaleArtCaption: "Grade A, the way Snibbu walks it: back and forth along the range.",
   unavailableTitle: "CHOP grades are not available right now",
   unavailableDescription:
     "The price history behind the grades could not be loaded. The page tries again every 15 minutes.",

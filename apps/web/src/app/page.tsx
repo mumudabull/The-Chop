@@ -2,9 +2,11 @@
 // Purpose: the Board route (/), the default landing page (passdown 2.2). Leads with the CHOP Index: the
 // headline and basket grades and each tracked market's A to D CHOP grade, computed on the server from
 // daily candles and refreshed every 15 minutes (T8 grading). Below that it explains the regime labels and
-// states plainly that trading is not available yet. Live prices, funding and the All markets tab join the
+// states plainly that trading is not available yet. Snibbu art (beach lounger, Study Sidewards) frames the
+// explanatory sections; the grade table itself carries none. Live prices, funding and the All markets tab join the
 // Board in T9 / U2.
 
+import { SnibbuArtFigure } from "@/components/art/snibbu-art";
 import { ChopIndexSection } from "@/components/chop-index/chop-index-section";
 import { PageContainer } from "@/components/page-frame";
 import { RegimeLegend } from "@/components/regime-legend";
@@ -19,29 +21,44 @@ export default async function HomePage() {
   const chopIndexSnapshot = await loadChopIndexForPage();
   return (
     <PageContainer>
-      <section className="flex flex-col gap-3">
-        <h1 className="text-display">The Chop</h1>
-        <p className="max-w-2xl text-body text-ink-muted">
-          A trading screen where every market carries its CHOP grade and regime, so you can see what
-          kind of market it has been before you open the ticket.
-        </p>
+      <section className="grid items-center gap-6 md:grid-cols-[1fr_15rem] lg:grid-cols-[1fr_18rem]">
+        <div className="flex flex-col gap-3">
+          <h1 className="text-display">The Chop</h1>
+          <p className="max-w-2xl text-body text-ink-muted">
+            A trading screen where every market carries its CHOP grade and regime, so you can see
+            what kind of market it has been before you open the ticket.
+          </p>
+        </div>
+        <SnibbuArtFigure
+          art="beachLounger"
+          sizes="(min-width: 1024px) 288px, (min-width: 768px) 240px, 100vw"
+          isAboveTheFold
+          className="max-w-48 md:max-w-none"
+        />
       </section>
 
       <ChopIndexSection snapshot={chopIndexSnapshot} />
 
       <section className="flex flex-col gap-4">
         <h2 className="text-title">How the CHOP Index reads a market</h2>
-        <div className="flex max-w-2xl flex-col gap-3 text-body text-ink-muted">
-          <p>
-            The Snibbu CHOP Index is a daily score from 0 to 100 of how sideways a market has been
-            over the last 14 days. It is the standard Choppiness Index, length 14, on daily candles
-            that close at 00:00 UTC.
-          </p>
-          <p>
-            A market enters the Snibbu range at a score of {SNIBBU_ENTRY_SCORE} and stays there
-            until the score falls below {SNIBBU_EXIT_SCORE}. A streak counts consecutive finished
-            days with the same label; a label change or a Dodo day resets it to one.
-          </p>
+        <div className="grid items-start gap-6 md:grid-cols-[1fr_13rem] lg:grid-cols-[1fr_15rem]">
+          <div className="flex max-w-2xl flex-col gap-3 text-body text-ink-muted">
+            <p>
+              The Snibbu CHOP Index is a daily score from 0 to 100 of how sideways a market has been
+              over the last 14 days. It is the standard Choppiness Index, length 14, on daily
+              candles that close at 00:00 UTC.
+            </p>
+            <p>
+              A market enters the Snibbu range at a score of {SNIBBU_ENTRY_SCORE} and stays there
+              until the score falls below {SNIBBU_EXIT_SCORE}. A streak counts consecutive finished
+              days with the same label; a label change or a Dodo day resets it to one.
+            </p>
+          </div>
+          <SnibbuArtFigure
+            art="studySidewards"
+            sizes="(min-width: 1024px) 240px, (min-width: 768px) 208px, 100vw"
+            className="max-w-60 md:max-w-none"
+          />
         </div>
         <RegimeLegend />
       </section>

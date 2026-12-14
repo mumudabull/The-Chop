@@ -12,6 +12,7 @@ export default function PortfolioPage() {
   return (
     <RoutePlaceholder
       title={PLACEHOLDER_COPY.portfolioTitle}
+      showSnibbu
       description={PLACEHOLDER_COPY.portfolioDescription}
     />
   );
