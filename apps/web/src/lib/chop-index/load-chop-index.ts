@@ -28,6 +28,8 @@ export interface LoadChopIndexOptions {
   readonly fetchDailyCandles?: DailyCandleFetcher;
   /** Passed to the default Pyth fetcher. */
   readonly candleSourceBaseUrl?: string;
+  /** Pyth Pro API key for the default fetcher. Server-only; never passed to client components. */
+  readonly candleSourceApiKey?: string;
   readonly fetchImplementation?: FetchImplementation;
   /** Receives per-market failures for server logs. Never shown to visitors. */
   readonly onMarketError?: (market: ChopIndexMarket, error: unknown) => void;
@@ -51,6 +53,7 @@ export async function loadChopIndex(
         ...(options.candleSourceBaseUrl !== undefined
           ? { baseUrl: options.candleSourceBaseUrl }
           : {}),
+        ...(options.candleSourceApiKey !== undefined ? { apiKey: options.candleSourceApiKey } : {}),
         ...(options.fetchImplementation !== undefined
           ? { fetchImplementation: options.fetchImplementation }
           : {}),
