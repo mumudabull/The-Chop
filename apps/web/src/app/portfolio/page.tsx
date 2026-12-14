@@ -12,6 +12,7 @@ export default function PortfolioPage() {
   return (
     <RoutePlaceholder
       title={PLACEHOLDER_COPY.portfolioTitle}
+      art="laptop"
       description={PLACEHOLDER_COPY.portfolioDescription}
     />
   );

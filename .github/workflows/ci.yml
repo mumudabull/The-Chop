@@ -2,7 +2,8 @@
 # Purpose: continuous integration for The Chop monorepo. Every push to main and every pull request must
 # install from the lockfile, pass formatting, type-checking, lint and tests, and build every package. A
 # second job audits the development-only /dev/ui component gallery, the app shell and the market list (U2) in a
-# browser, and a third runs the wallet sign-in end to end in a browser (T4).
+# browser and checks the CHOP Index board against a local candle fake, and a third runs the wallet sign-in end
+# to end in a browser (T4).
 
 name: CI
 
@@ -102,6 +103,14 @@ jobs:
       # picker. chop-api answers come from a recorded body inside Playwright; no network needed.
       - name: Audit the market list
         run: pnpm --filter @the-chop/web audit:markets
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      # Serves deterministic daily candles from a local fake of Pyth Benchmarks and checks the CHOP Index on
+      # the Board at 1440, 1024 and 390: grades, scores, sparklines, regimes, Trade links, the disclaimer,
+      # a one-market outage and a full outage, plus axe, sideways scroll and console errors. No network.
+      - name: Check the CHOP Index board
+        run: pnpm --filter @the-chop/web e2e:chop-index
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
