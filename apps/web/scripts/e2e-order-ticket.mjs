@@ -6,7 +6,8 @@
 // are on screen before submit at desktop and phone widths; Review runs Imperial's preflight; Confirm sends exactly one
 // order with the builder code only when Imperial confirms it, and the quoteId; a refusal shows Imperial's text byte for
 // byte; an unknown outcome leads to a status check and never to a second POST; a position closes in two steps; a
-// cross margin profile blocks opens and asks for no quote; the Armada balance counts as available. With
+// cross margin profile blocks opens and asks for no quote; the Armada balance counts as available; One tap is off
+// until turned on, then sends one order per press after the preflight passes and nothing when it is refused. With
 // --screenshots it saves the states for review.
 //
 // The real-funds test (a small order opened and closed on Imperial) is not part of this script: it needs the owner's
@@ -248,7 +249,10 @@ async function run() {
     }
 
     // 3. A live quote: both fees, liquidation, countdown.
-    await ticket.getByRole("button", { name: "5x", exact: true }).click();
+    // The ticket opens at the market maximum; type 5x so the amounts below stay 40 USDC at 5x = 200 USD.
+    const leverageField = ticket.getByLabel("Leverage", { exact: true });
+    await leverageField.fill("5");
+    await leverageField.press("Enter");
     await waitForQuote(ticket);
     const imperialFeeRow = ticket
       .locator("div", { has: page.locator("dt", { hasText: "Imperial fee" }) })
@@ -420,6 +424,61 @@ async function run() {
       .waitFor({ state: "detached", timeout: 40_000 });
     writeLine("Cross margin profile blocked opens; Armada balance counted as available.");
 
+    // 7c. One tap (degen ticket): off by default; once on, one press sends one market open after Imperial's
+    // preflight passes, with no Confirm press, and the order carries the same quoteId and amounts as a reviewed one.
+    const oneTapSwitch = ticket.getByRole("switch", { name: "One tap", exact: true });
+    if ((await oneTapSwitch.getAttribute("aria-checked")) !== "false") {
+      problems.push("[one tap] One tap was on before the trader turned it on.");
+    }
+    await oneTapSwitch.click();
+    await ticket.getByLabel("Collateral").fill("20");
+    await waitForQuote(ticket);
+    const orderPostsBeforeOneTap = fakeImperial.orderPosts().length;
+    const preflightsBeforeOneTap = fakeImperial.requests.filter(
+      (entry) => entry.path === "/api/v1/mobile/orders/preflight",
+    ).length;
+    await capture(page, screenshotDirectory, "desktop-1440-11-one-tap-draft");
+    await ticket.getByRole("button", { name: "Long SOL 5x now", exact: true }).click();
+    await ticket.getByText("Imperial accepted this order").waitFor({ timeout: 15_000 });
+    const oneTapPosts = fakeImperial.orderPosts().slice(orderPostsBeforeOneTap);
+    const oneTapPreflights =
+      fakeImperial.requests.filter((entry) => entry.path === "/api/v1/mobile/orders/preflight")
+        .length - preflightsBeforeOneTap;
+    if (oneTapPosts.length !== 1 || oneTapPreflights !== 1) {
+      problems.push(
+        `[one tap] ${String(oneTapPosts.length)} order POSTs and ${String(oneTapPreflights)} preflights reached Imperial, expected 1 and 1.`,
+      );
+    }
+    const oneTapOrder = oneTapPosts[0]?.body ?? {};
+    if (
+      oneTapOrder.collateralAmount !== 20_000_000 ||
+      oneTapOrder.sizeUsd !== 100_000_000 ||
+      oneTapOrder.leverage !== 5 ||
+      typeof oneTapOrder.quoteId !== "string"
+    ) {
+      problems.push(
+        `[one tap] unexpected order ${JSON.stringify({ collateral: oneTapOrder.collateralAmount, size: oneTapOrder.sizeUsd, leverage: oneTapOrder.leverage, quoteId: oneTapOrder.quoteId })}.`,
+      );
+    }
+    await capture(page, screenshotDirectory, "desktop-1440-12-one-tap-accepted");
+    await ticket.getByRole("button", { name: "New order", exact: true }).click();
+    // A refused preflight stops a one-tap press in Review: nothing is sent and Imperial's words are shown.
+    fakeImperial.setPreflightRefusal({ message: IMPERIAL_REFUSAL_TEXT, code: "SlippageExceeded" });
+    await ticket.getByLabel("Collateral").fill("21");
+    await waitForQuote(ticket);
+    const orderPostsBeforeRefusal = fakeImperial.orderPosts().length;
+    await ticket.getByRole("button", { name: "Long SOL 5x now", exact: true }).click();
+    await ticket.getByText(IMPERIAL_REFUSAL_TEXT, { exact: true }).waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(1_500);
+    if (fakeImperial.orderPosts().length !== orderPostsBeforeRefusal) {
+      problems.push("[one tap] an order was sent although Imperial's preflight refused it.");
+    }
+    await capture(page, screenshotDirectory, "desktop-1440-13-one-tap-preflight-refused");
+    fakeImperial.setPreflightRefusal(null);
+    await ticket.getByRole("button", { name: "Back", exact: true }).click();
+    await oneTapSwitch.click();
+    writeLine("One tap sent exactly one order per press and stopped on a refusal.");
+
     // 8. Other widths: 1280 and 1024 keep the column; 390 uses the sticky bar and the sheet with a sticky footer.
     for (const width of [1280, 1024]) {
       await page.setViewportSize({ width, height: 900 });
@@ -451,9 +510,9 @@ async function run() {
     await capture(page, screenshotDirectory, "phone-390-02-sheet-review");
     writeLine("Phone sheet shows liquidation, both fees and the risk line in its sticky footer.");
 
-    // 9. No order POSTs beyond the ones the test made.
-    if (fakeImperial.orderPosts().length !== 4) {
-      problems.push(`[total] ${String(fakeImperial.orderPosts().length)} order POSTs, expected 4.`);
+    // 9. No order POSTs beyond the ones the test made: four reviewed orders and one one-tap order.
+    if (fakeImperial.orderPosts().length !== 5) {
+      problems.push(`[total] ${String(fakeImperial.orderPosts().length)} order POSTs, expected 5.`);
     }
     for (const jwt of fakeImperial.auth.issuedJwts) {
       if (chopApi.readOutput().includes(jwt)) {

@@ -7,6 +7,10 @@
 // reason Review is blocked, Imperial's preflight verdict, the primary action and the risk line). On desktop both
 // parts stack in the ticket column; on phones the footer becomes the bottom sheet's sticky footer and repeats the
 // liquidation price and both named fees, so they are on screen when the thumb reaches the button (spec v1 part 5).
+//
+// Degen ticket: direction is two coloured buttons (SideToggle), leverage opens at the market maximum with three tier
+// buttons, OutcomeBlock shows the doubling and liquidation prices while the trader edits, and a One tap switch turns
+// the primary action into a single press that sends a market open once Imperial's preflight passes.
 
 import { Wallet } from "lucide-react";
 import { Banner } from "@/components/ui/banner";
@@ -14,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { ExecutionLine, RiskLine } from "@/components/ui/compliance-lines";
 import { NumberInput } from "@/components/ui/number-input";
 import { Segmented } from "@/components/ui/segmented";
+import { Switch } from "@/components/ui/switch";
 import { CONNECT_COPY, STATUS_BANNER_COPY, TICKET_COPY } from "@/lib/interface-copy";
 import { ORDER_TICKET_COPY } from "@/lib/trading/order-ticket-copy";
 import {
@@ -28,12 +33,14 @@ import type { OrderInstruction } from "@/lib/trading/trading-api";
 import { CollateralField } from "./collateral-field";
 import { FeeBlock, type FeeBlockStatus } from "./fee-block";
 import { LeverageControl } from "./leverage-control";
-import { HighLeverageLine, LiquidationBlock } from "./liquidation-block";
+import { LiquidationBlock } from "./liquidation-block";
 import { OrderCheckPanel, OrderResultPanel } from "./order-outcome-panels";
+import { OutcomeBlock } from "./outcome-block";
 import { PositionSummary } from "./position-summary";
 import { QuoteTimer } from "./quote-timer";
 import { RefusalCallout } from "./refusal-callout";
 import { ReviewRow } from "./review-row";
+import { SideToggle } from "./side-toggle";
 import type { OrderTicketController, ReviewBlock } from "./use-order-ticket";
 
 export type OrderTicketLayout = "column" | "sheet";
@@ -150,9 +157,21 @@ export function OrderTicketBody({ controller, layout }: OrderTicketPartProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      {layout === "column" ? (
-        <h2 className="text-heading text-ink">{ORDER_TICKET_COPY.heading}</h2>
-      ) : null}
+      <div className="flex items-center justify-between gap-3">
+        {layout === "column" ? (
+          <h2 className="text-heading text-ink">{ORDER_TICKET_COPY.heading}</h2>
+        ) : (
+          <span />
+        )}
+        {phase.name === "draft" ? (
+          <Switch
+            label={ORDER_TICKET_COPY.oneTapLabel}
+            isChecked={controller.isOneTapEnabled}
+            disabled={isLocked}
+            onCheckedChange={controller.setOneTapEnabled}
+          />
+        ) : null}
+      </div>
 
       {isSignedIn ? (
         <div className="flex flex-col gap-1">
@@ -284,15 +303,10 @@ function TicketInputs({ controller }: { readonly controller: OrderTicketControll
 
       {isOpen ? (
         <>
-          <Segmented<"long" | "short">
-            label={ORDER_TICKET_COPY.sideLabel}
-            isFullWidth
-            value={draft.side}
-            options={[
-              { value: "long", label: ORDER_TICKET_COPY.sideLong },
-              { value: "short", label: ORDER_TICKET_COPY.sideShort },
-            ]}
-            onValueChange={(side) => {
+          <SideToggle
+            side={draft.side}
+            disabled={disabled}
+            onSideChange={(side) => {
               controller.edit({ side });
             }}
           />
@@ -334,9 +348,16 @@ function TicketInputs({ controller }: { readonly controller: OrderTicketControll
               controller.edit({ proceedAboveCap });
             }}
           />
-          <HighLeverageLine
+          <OutcomeBlock
+            status={quoteDisplayStatus(controller)}
+            side={draft.side}
             leverage={draft.leverage}
+            collateralUsd={parsePositiveDecimal(draft.collateralText)}
+            referenceEntryPrice={
+              controller.quote.current?.preview.quote.estimatedEntryPrice ?? markPrice
+            }
             liquidation={controller.quote.current?.preview.liquidation ?? null}
+            priceDecimals={priceDecimals}
           />
         </>
       ) : (
@@ -708,6 +729,28 @@ function PrimaryActions({ controller }: { readonly controller: OrderTicketContro
     controller.draftCheck?.isValid === true &&
     quote.current === null &&
     quote.status === "loading";
+  if (controller.isOneTapActive) {
+    // One tap: the button names exactly what the press sends and takes the direction's colour.
+    return (
+      <div className="flex flex-col gap-1">
+        <Button
+          variant={draft.side === "long" ? "gain" : "loss"}
+          className="w-full font-semibold"
+          disabled={!controller.canReview}
+          isLoading={isWaitingForQuote}
+          loadingLabel={ORDER_TICKET_COPY.gettingQuote}
+          onClick={controller.sendWithOneTap}
+        >
+          {ORDER_TICKET_COPY.oneTapSend(
+            draft.side,
+            controller.symbol,
+            formatLeverage(draft.leverage),
+          )}
+        </Button>
+        <p className="text-caption text-ink-muted">{ORDER_TICKET_COPY.oneTapOnNote}</p>
+      </div>
+    );
+  }
   return (
     <Button
       className="w-full"

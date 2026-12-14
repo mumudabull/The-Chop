@@ -153,7 +153,7 @@ describe("loadConfig", () => {
     expect(config.trading).toEqual({
       builderCode: null,
       expectedBuilderFeeBps: null,
-      defaultLeverageCap: 10,
+      defaultLeverageCap: 1_000,
       defaultSlippageBps: 100,
       orderTimeoutMilliseconds: 60_000,
     });

@@ -179,7 +179,9 @@ const environmentSchema = z
         error: "must be a multiple of 0.01 bps",
       })
       .optional(),
-    CHOP_API_DEFAULT_LEVERAGE_CAP: z.coerce.number().min(1).max(1_000).default(10),
+    // Degen ticket (owner decision, December 2026): no cap unless the operator sets one. 1000 is above every Imperial
+    // market maximum, so the ticket draws no cap tick and asks for no consent.
+    CHOP_API_DEFAULT_LEVERAGE_CAP: z.coerce.number().min(1).max(1_000).default(1_000),
     CHOP_API_DEFAULT_SLIPPAGE_BPS: z.coerce.number().int().min(1).max(10_000).default(100),
     CHOP_API_ORDER_TIMEOUT_SECONDS: z.coerce.number().int().min(20).max(120).default(60),
   })

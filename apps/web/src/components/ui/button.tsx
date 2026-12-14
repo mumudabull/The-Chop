@@ -1,13 +1,14 @@
 // File: apps/web/src/components/ui/button.tsx
 // Purpose: Button and IconButton primitives (passdown 2.3 and 2.5). Primary is the accent fill with white
-// text (7.09:1), secondary is white with an ink-muted border, ghost is accent text. Buttons are 44px tall
+// text (7.09:1), secondary is white with an ink-muted border, ghost is accent text, and gain and loss are the
+// direction fills used by the degen ticket's one-tap send button. Buttons are 44px tall
 // on touch layouts and 36px from the md breakpoint up. Loading keeps the label so the width never jumps.
 
 import { LoaderCircle, type LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { joinClassNames } from "@/lib/class-names";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "gain" | "loss";
 
 export type ButtonSize = "default" | "compact";
 
@@ -32,6 +33,9 @@ const VARIANT_CLASS_NAMES: Readonly<Record<ButtonVariant, string>> = {
   primary: "border border-accent bg-accent text-white hover:bg-accent/90",
   secondary: "border border-ink-muted bg-surface text-ink hover:bg-canvas",
   ghost: "border border-transparent bg-transparent text-accent hover:bg-canvas",
+  // Direction fills for the degen ticket's send button: Long (6.29:1 under white) and Short (6.54:1).
+  gain: "border border-gain bg-gain text-white hover:bg-gain/90",
+  loss: "border border-loss bg-loss text-white hover:bg-loss/90",
 };
 
 /** Disabled styling is shared by every variant so a disabled control never looks pressable. */

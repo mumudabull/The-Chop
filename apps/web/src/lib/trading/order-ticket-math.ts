@@ -1,8 +1,9 @@
 // File: apps/web/src/lib/trading/order-ticket-math.ts
 // Purpose: the order ticket's pure arithmetic and checks (T6): the leverage slider's scale (linear up to 20x, then
 // logarithmic like Imperial's own, spec v1 3.2 item 6), slider marks, collateral shares of the available balance,
-// position size, draft validation messages, the quote-at-submit comparison ("Prices changed"), and exact decimal
-// text for chop-api's order body. Nothing here touches the network or React, so all of it is unit tested.
+// position size, draft validation messages, the quote-at-submit comparison ("Prices changed"), exact decimal text for
+// chop-api's order body, and the degen ticket's leverage tiers and doubling price. Nothing here touches the network
+// or React, so all of it is unit tested.
 
 /** At or below this market maximum the leverage slider is linear; above it the scale is logarithmic. */
 export const LOGARITHMIC_LEVERAGE_THRESHOLD = 20;
@@ -115,6 +116,96 @@ export function leverageMarks(maximumLeverage: number): LeverageMark[] {
 /** The preset leverage chips, limited to the market maximum (passdown 2.4 b: "1x 2x 3x 5x 10x Max"). */
 export function leveragePresets(maximumLeverage: number): number[] {
   return [1, 2, 3, 5, 10].filter((preset) => preset < maximumLeverage);
+}
+
+/* Degen ticket ----------------------------------------------------------------------------------------------- */
+
+/** The three leverage tiers of the degen ticket, lowest first. The last one is always the market's maximum. */
+export type LeverageTierName = "low" | "middle" | "maximum";
+
+export interface LeverageTier {
+  readonly name: LeverageTierName;
+  readonly leverage: number;
+}
+
+/** Round leverage values a tier may land on, ascending. */
+const LEVERAGE_TIER_LADDER = [2, 3, 5, 10, 20, 25, 50, 75, 100, 150, 200, 250, 500] as const;
+/** The low tier is the highest ladder value at or below this share of the market maximum. */
+const LOW_TIER_SHARE_OF_MAXIMUM = 0.125;
+/** The middle tier is the highest ladder value at or below this share of the market maximum. */
+const MIDDLE_TIER_SHARE_OF_MAXIMUM = 0.5;
+
+function highestLadderValueAtOrBelow(limit: number): number | null {
+  let highest: number | null = null;
+  for (const ladderValue of LEVERAGE_TIER_LADDER) {
+    if (ladderValue <= limit) {
+      highest = ladderValue;
+    }
+  }
+  return highest;
+}
+
+/**
+ * The degen ticket's leverage tiers for one market, derived from that market's own maximum so they are valid on
+ * every listing: 25x, 100x and 232.4x where Imperial allows 232.46x; 10x, 25x and 99x where it allows 99x. A market
+ * with a low maximum (for example 3x) has no round value under its shares, so 1x and 2x fill in from below. Tiers
+ * are distinct, ascending and never above the maximum; a 1x market has one tier.
+ */
+export function leverageTiers(maximumLeverage: number): LeverageTier[] {
+  const maximum = Math.max(1, maximumLeverage);
+  const lowerLeverages = new Set<number>();
+  for (const share of [LOW_TIER_SHARE_OF_MAXIMUM, MIDDLE_TIER_SHARE_OF_MAXIMUM]) {
+    const ladderValue = highestLadderValueAtOrBelow(maximum * share);
+    if (ladderValue !== null && ladderValue < maximum) {
+      lowerLeverages.add(ladderValue);
+    }
+  }
+  for (const fallbackLeverage of [2, 1]) {
+    if (lowerLeverages.size < 2 && fallbackLeverage < maximum) {
+      lowerLeverages.add(fallbackLeverage);
+    }
+  }
+  const ascendingLowerLeverages = [...lowerLeverages].sort((first, second) => first - second);
+  const tiers: LeverageTier[] = [];
+  if (ascendingLowerLeverages.length === 2) {
+    const [lowLeverage = 1, middleLeverage = 1] = ascendingLowerLeverages;
+    tiers.push(
+      { name: "low", leverage: lowLeverage },
+      { name: "middle", leverage: middleLeverage },
+    );
+  } else if (ascendingLowerLeverages.length === 1) {
+    const [middleLeverage = 1] = ascendingLowerLeverages;
+    tiers.push({ name: "middle", leverage: middleLeverage });
+  }
+  tiers.push({ name: "maximum", leverage: maximum });
+  return tiers;
+}
+
+/**
+ * The favourable price move, in percent, at which a position's unrealised profit equals its collateral, before
+ * fees and funding: 100 / leverage. At 232x that is 0.431%.
+ */
+export function doublingMovePercent(leverage: number): number {
+  return 100 / Math.max(1, leverage);
+}
+
+/**
+ * The price at which unrealised profit equals the collateral, before fees and funding, measured from the entry
+ * price: above it for a long, below it for a short. Null when no entry price is known. A short at 1x doubles only
+ * at a price of zero, which is returned as zero and never negative.
+ */
+export function doublingPrice(
+  entryPrice: number | null,
+  leverage: number,
+  side: "long" | "short",
+): number | null {
+  if (entryPrice === null || !Number.isFinite(entryPrice) || entryPrice <= 0) {
+    return null;
+  }
+  const moveFraction = doublingMovePercent(leverage) / 100;
+  return side === "long"
+    ? entryPrice * (1 + moveFraction)
+    : Math.max(0, entryPrice * (1 - moveFraction));
 }
 
 /* Amounts --------------------------------------------------------------------------------------------------- */

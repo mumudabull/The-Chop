@@ -10,8 +10,10 @@ import {
   buildOpenInstruction,
   buildTriggerInstruction,
   INITIAL_TICKET_STATE,
+  isOneTapOrder,
   isOrderLocked,
   readOrderCheck,
+  resolveDraftLeverage,
   ticketReducer,
   type TicketAction,
   type TicketState,
@@ -408,5 +410,40 @@ describe("instruction builders", () => {
         triggerPriceText: "160.0",
       }),
     ).toMatchObject({ kind: "take_profit", positionId: "pos-1", triggerPrice: "160" });
+  });
+});
+
+describe("degen defaults", () => {
+  it("shows the market maximum until the trader picks a leverage", () => {
+    const untouched = INITIAL_TICKET_STATE.draft;
+    expect(untouched.hasChosenLeverage).toBe(false);
+    expect(resolveDraftLeverage(untouched, 232.4).leverage).toBe(232.4);
+    // No market loaded yet: the stored leverage stands in and nothing is invented.
+    expect(resolveDraftLeverage(untouched, null)).toBe(untouched);
+  });
+
+  it("keeps the trader's own leverage once chosen, including after other edits", () => {
+    const chosen = run([{ type: "edit", changes: { leverage: 25 } }]);
+    expect(chosen.draft.hasChosenLeverage).toBe(true);
+    expect(resolveDraftLeverage(chosen.draft, 232.4).leverage).toBe(25);
+    const afterCollateral = ticketReducer(chosen, {
+      type: "edit",
+      changes: { collateralText: "50" },
+    });
+    expect(resolveDraftLeverage(afterCollateral.draft, 232.4).leverage).toBe(25);
+  });
+
+  it("does not treat a collateral or side edit as a leverage choice", () => {
+    const edited = run([{ type: "edit", changes: { collateralText: "40", side: "short" } }]);
+    expect(edited.draft.hasChosenLeverage).toBe(false);
+    expect(resolveDraftLeverage(edited.draft, 99).leverage).toBe(99);
+  });
+
+  it("allows one tap for market opens only", () => {
+    const draft = INITIAL_TICKET_STATE.draft;
+    expect(isOneTapOrder({ ...draft, orderType: "market" })).toBe(true);
+    for (const orderType of ["limit", "take_profit", "stop_loss"] as const) {
+      expect(isOneTapOrder({ ...draft, orderType })).toBe(false);
+    }
   });
 });
