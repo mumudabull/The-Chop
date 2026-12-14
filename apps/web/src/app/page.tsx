@@ -30,7 +30,7 @@ export default async function HomePage() {
           </p>
         </div>
         <SnibbuArtFigure
-          art="beachLounger"
+          art="bullsRunBearsSleep"
           sizes="(min-width: 1024px) 288px, (min-width: 768px) 240px, 100vw"
           isAboveTheFold
           className="max-w-48 md:max-w-none"

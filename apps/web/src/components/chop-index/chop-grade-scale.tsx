@@ -75,7 +75,7 @@ export function ChopGradeScale() {
         </ul>
       </div>
       <SnibbuArtFigure
-        art="sidewaysCrabby"
+        art="crabWeather"
         sizes="(min-width: 1024px) 256px, 100vw"
         caption={CHOP_INDEX_COPY.scaleArtCaption}
         className="max-w-80 lg:max-w-none"

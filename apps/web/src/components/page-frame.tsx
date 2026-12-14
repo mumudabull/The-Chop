@@ -6,7 +6,7 @@
 
 import { Construction } from "lucide-react";
 import type { ReactNode } from "react";
-import { SnibbuAvatar } from "@/components/art/snibbu-art";
+import { SnibbuArtFigure, type SnibbuArtName } from "@/components/art/snibbu-art";
 import { Chip } from "@/components/ui/chip";
 import { joinClassNames } from "@/lib/class-names";
 import { PLACEHOLDER_COPY } from "@/lib/interface-copy";
@@ -36,26 +36,23 @@ export interface RoutePlaceholderProps {
   /** Extra content under the panel, for example the risk line on trade screens. */
   readonly children?: ReactNode;
   /**
-   * Shows Snibbu's avatar in the panel. Off by default and never set on trade screens, which carry no
-   * mascot art (passdown 2.3).
+   * A piece of Snibbu art shown beside the description. Off by default and never set on trade screens,
+   * which carry no mascot art (passdown 2.3).
    */
-  readonly showSnibbu?: boolean;
+  readonly art?: SnibbuArtName;
 }
 
-export function RoutePlaceholder({
-  title,
-  description,
-  children,
-  showSnibbu = false,
-}: RoutePlaceholderProps) {
+export function RoutePlaceholder({ title, description, children, art }: RoutePlaceholderProps) {
   return (
     <PageContainer>
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="text-title">{title}</h1>
         <Chip icon={Construction}>{PLACEHOLDER_COPY.notBuiltYet}</Chip>
       </header>
-      <section className="flex items-center gap-4 rounded-card border bg-surface p-3 md:p-4">
-        {showSnibbu ? <SnibbuAvatar size={64} isDecorative /> : null}
+      <section className="flex flex-col gap-4 rounded-card border bg-surface p-3 md:flex-row md:items-center md:p-4">
+        {art !== undefined ? (
+          <SnibbuArtFigure art={art} sizes="160px" className="w-32 shrink-0 md:w-40" />
+        ) : null}
         <p className="max-w-2xl text-body text-ink-muted">{description}</p>
       </section>
       {children}
