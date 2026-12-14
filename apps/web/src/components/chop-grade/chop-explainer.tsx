@@ -36,10 +36,11 @@ export function ChopExplainer() {
           <p>
             The length is {formatNumber(CHOP_PERIOD)} finished days. A market enters the Snibbu
             range at {formatNumber(SNIBBU_ENTRY_SCORE, 1)} and stays there until the score falls
-            below {formatNumber(SNIBBU_EXIT_SCORE, 0)}. Below that, an up move over those{" "}
-            {formatNumber(CHOP_PERIOD)} days is Mumu, and a down or flat move is Bobo.{" "}
-            {formatNumber(TREND_SCORE, 1)} is the trend line. Scores at or above it, and below{" "}
-            {formatNumber(SNIBBU_EXIT_SCORE, 0)}, are Turning. Scores below it are Trending.
+            below {formatNumber(SNIBBU_EXIT_SCORE, 0)}. A Dodo day does not end that hold. Below
+            that, an up move over those {formatNumber(CHOP_PERIOD)} days is Mumu, and a down or flat
+            move is Bobo. {formatNumber(TREND_SCORE, 1)} is the trend line. Scores at or above it,
+            and below {formatNumber(SNIBBU_EXIT_SCORE, 0)}, are Turning. Scores below it are
+            Trending.
           </p>
           <p>
             {CHOP_GRADE_COPY.guideShock} The multiple is {formatNumber(SHOCK_MULTIPLE)}.{" "}

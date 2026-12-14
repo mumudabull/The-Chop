@@ -25,7 +25,7 @@ tier name describe that score. They are not a trade signal and not a ranking by 
 | Shock day     | S      | Dodo, for that one day. The streak goes back to one.                   |
 
 Snibbu starts at 61.8 and holds until the score falls below 50. A shock day is a move at least three times
-the median daily swing of the previous 14 days. The rules live in `apps/web/src/components/chop-grade/grade.ts`.
+the median daily swing of the previous 14 days. A Dodo day does not end a Snibbu range. The range ends only when the score falls below 50. The rules live in `apps/web/src/components/chop-grade/grade.ts`.
 
 The page reads grades only through `loadChopGrades()` in `apps/web/src/components/chop-grade/load-chop-grades.ts`.
 Imperial's spec has no candle path yet, and chop-api is not deployed, so that function returns unavailable and

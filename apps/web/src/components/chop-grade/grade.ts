@@ -68,8 +68,11 @@ export interface MarkCandle {
 export interface ChopDayInput {
   readonly score: number;
   readonly direction: DayDirection;
-  /** Regime of the previous finished day, or null on the first labeled day. */
-  readonly previousRegime: RegimeLabel | null;
+  /**
+   * Whether the Snibbu range was already open before this day. A Dodo label does not clear it.
+   * The range opens at 61.8 and stays open until the score falls below 50.
+   */
+  readonly inCrabRange: boolean;
   readonly isShock: boolean;
 }
 
@@ -138,7 +141,7 @@ function formatBandBound(value: number): string {
 export function classifyChopDay(input: ChopDayInput): ClassifiedChopDay {
   const score = roundChopScore(input.score);
   const band = bandForScore(score);
-  const regime = regimeForDay(score, input.direction, input.previousRegime, input.isShock);
+  const regime = regimeForDay(score, input.direction, input.inCrabRange, input.isShock);
   const letter: ChopLetter = input.isShock ? "S" : band.letter;
   return {
     score,
@@ -159,44 +162,52 @@ export function gradeMarkCandles(candles: readonly MarkCandle[]): ChopGrade | nu
   if (candles.length <= firstIndex) {
     return null;
   }
-  let previousRegime: RegimeLabel | null = null;
+  let inCrabRange = false;
+  let previousDisplayed: RegimeLabel | null = null;
   let streakDays = 0;
   let latest: ChopGrade | null = null;
   for (let index = firstIndex; index < candles.length; index += 1) {
     const direction = directionAt(candles, index);
+    const score = chopScoreAt(candles, index);
+    const wasInCrabRange = inCrabRange;
     const classified = classifyChopDay({
-      score: chopScoreAt(candles, index),
+      score,
       direction,
-      previousRegime,
+      inCrabRange: wasInCrabRange,
       isShock: isShockDay(candles, index),
     });
+    inCrabRange = crabRangeHolds(score, wasInCrabRange);
     if (
       classified.regime === "dodo" ||
-      previousRegime === null ||
-      previousRegime !== classified.regime
+      previousDisplayed === null ||
+      previousDisplayed !== classified.regime
     ) {
       streakDays = 1;
     } else {
       streakDays += 1;
     }
-    previousRegime = classified.regime;
+    previousDisplayed = classified.regime;
     latest = { ...classified, streakDays, direction };
   }
   return latest;
 }
 
+/** Snibbu opens at 61.8 and stays open until the score falls below 50. A Dodo day does not close it. */
+export function crabRangeHolds(score: number, wasInCrabRange: boolean): boolean {
+  const rounded = roundChopScore(score);
+  return rounded >= SNIBBU_ENTRY_SCORE || (wasInCrabRange && rounded >= SNIBBU_EXIT_SCORE);
+}
+
 function regimeForDay(
   score: number,
   direction: DayDirection,
-  previousRegime: RegimeLabel | null,
+  inCrabRange: boolean,
   isShock: boolean,
 ): RegimeLabel {
   if (isShock) {
     return "dodo";
   }
-  const holdsCrabRange =
-    score >= SNIBBU_ENTRY_SCORE || (previousRegime === "snibbu" && score >= SNIBBU_EXIT_SCORE);
-  if (holdsCrabRange) {
+  if (crabRangeHolds(score, inCrabRange)) {
     return "snibbu";
   }
   switch (direction) {

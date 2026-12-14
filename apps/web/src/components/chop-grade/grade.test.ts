@@ -78,44 +78,41 @@ describe("roundChopScore and bands", () => {
 describe("classifyChopDay", () => {
   it("enters Snibbu at 61.8 and holds until the score falls below 50", () => {
     expect(
-      classifyChopDay({ score: 61.8, direction: "down", previousRegime: null, isShock: false }),
+      classifyChopDay({ score: 61.8, direction: "down", inCrabRange: false, isShock: false }),
     ).toMatchObject({ letter: "B", tierName: "Crab range", regime: "snibbu" });
 
     expect(
-      classifyChopDay({ score: 55, direction: "up", previousRegime: null, isShock: false }),
+      classifyChopDay({ score: 55, direction: "up", inCrabRange: false, isShock: false }),
     ).toMatchObject({ letter: "C", tierName: "Drift", regime: "mumu" });
 
     expect(
-      classifyChopDay({ score: 55, direction: "down", previousRegime: "snibbu", isShock: false }),
+      classifyChopDay({ score: 55, direction: "down", inCrabRange: true, isShock: false }),
     ).toMatchObject({ letter: "C", tierName: "Soft range", regime: "snibbu" });
 
     expect(
-      classifyChopDay({ score: 50, direction: "flat", previousRegime: "snibbu", isShock: false })
-        .regime,
+      classifyChopDay({ score: 50, direction: "flat", inCrabRange: true, isShock: false }).regime,
     ).toBe("snibbu");
 
     expect(
-      classifyChopDay({ score: 49.9, direction: "down", previousRegime: "snibbu", isShock: false }),
+      classifyChopDay({ score: 49.9, direction: "down", inCrabRange: true, isShock: false }),
     ).toMatchObject({ letter: "D", tierName: "Turning", regime: "bobo" });
   });
 
   it("splits a non-range window by the 14-day direction, with flat as Bobo", () => {
     expect(
-      classifyChopDay({ score: 20, direction: "up", previousRegime: null, isShock: false }).regime,
+      classifyChopDay({ score: 20, direction: "up", inCrabRange: false, isShock: false }).regime,
     ).toBe("mumu");
     expect(
-      classifyChopDay({ score: 20, direction: "down", previousRegime: "mumu", isShock: false })
-        .regime,
+      classifyChopDay({ score: 20, direction: "down", inCrabRange: false, isShock: false }).regime,
     ).toBe("bobo");
     expect(
-      classifyChopDay({ score: 20, direction: "flat", previousRegime: null, isShock: false })
-        .regime,
+      classifyChopDay({ score: 20, direction: "flat", inCrabRange: false, isShock: false }).regime,
     ).toBe("bobo");
   });
 
   it("lets a shock day replace the regime for that day without erasing the score", () => {
     expect(
-      classifyChopDay({ score: 90, direction: "up", previousRegime: "snibbu", isShock: true }),
+      classifyChopDay({ score: 90, direction: "up", inCrabRange: true, isShock: true }),
     ).toMatchObject({ score: 90, letter: "S", tierName: "Shock day", regime: "dodo" });
   });
 });
@@ -171,6 +168,38 @@ describe("gradeMarkCandles", () => {
     ]);
     expect(after?.regime).not.toBe("dodo");
     expect(after?.streakDays).toBe(1);
+  });
+
+  it("keeps a Snibbu range open through a one-day Dodo label", () => {
+    const range = Array.from({ length: 20 }, (_, index) => ({
+      timeMs: index * DAY_MS,
+      high: 110,
+      low: 90,
+      close: 100,
+    }));
+    const shock = {
+      timeMs: 20 * DAY_MS,
+      high: 165,
+      low: 100,
+      close: 165,
+    };
+    const afterShock = {
+      timeMs: 21 * DAY_MS,
+      high: 165,
+      low: 165,
+      close: 165,
+    };
+    expect(gradeMarkCandles([...range, shock])).toMatchObject({
+      regime: "dodo",
+      letter: "S",
+      streakDays: 1,
+    });
+    expect(gradeMarkCandles([...range, shock, afterShock])).toMatchObject({
+      regime: "snibbu",
+      letter: "C",
+      tierName: "Soft range",
+      streakDays: 1,
+    });
   });
 
   it("keeps each Dodo day at streak 1, including two in a row", () => {
