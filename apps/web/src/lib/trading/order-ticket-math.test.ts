@@ -9,10 +9,13 @@ import {
   checkDraft,
   checkTriggerPrice,
   collateralForShare,
+  doublingMovePercent,
+  doublingPrice,
   formatSlippage,
   hasPriceMovedBeyondTolerance,
   leverageMarks,
   leveragePresets,
+  leverageTiers,
   leverageToSliderStep,
   LEVERAGE_SLIDER_STEPS,
   liquidationMoveDescription,
@@ -248,5 +251,63 @@ describe("quotes and slippage", () => {
     expect(formatSlippage(100)).toBe("1.0%");
     expect(formatSlippage(50)).toBe("0.5%");
     expect(formatSlippage(25)).toBe("0.25%");
+  });
+});
+
+describe("degen leverage tiers", () => {
+  it("derives 25x, 100x and the maximum on a 232.4x market", () => {
+    expect(leverageTiers(232.4)).toEqual([
+      { name: "low", leverage: 25 },
+      { name: "middle", leverage: 100 },
+      { name: "maximum", leverage: 232.4 },
+    ]);
+  });
+
+  it("stays inside a 99x market's maximum", () => {
+    expect(leverageTiers(99)).toEqual([
+      { name: "low", leverage: 10 },
+      { name: "middle", leverage: 25 },
+      { name: "maximum", leverage: 99 },
+    ]);
+  });
+
+  it("fills low-maximum markets from 1x and 2x", () => {
+    expect(leverageTiers(3).map((tier) => tier.leverage)).toEqual([1, 2, 3]);
+    expect(leverageTiers(5).map((tier) => tier.leverage)).toEqual([1, 2, 5]);
+    expect(leverageTiers(2)).toEqual([
+      { name: "middle", leverage: 1 },
+      { name: "maximum", leverage: 2 },
+    ]);
+  });
+
+  it("offers one tier on a 1x market and never a tier above the maximum", () => {
+    expect(leverageTiers(1)).toEqual([{ name: "maximum", leverage: 1 }]);
+    for (const maximumLeverage of [1, 1.5, 2, 3, 4.9, 10, 20, 50, 99, 150, 232.4, 500, 1000]) {
+      const leverages = leverageTiers(maximumLeverage).map((tier) => tier.leverage);
+      expect(leverages.at(-1)).toBe(maximumLeverage);
+      expect(new Set(leverages).size).toBe(leverages.length);
+      expect([...leverages].sort((first, second) => first - second)).toEqual(leverages);
+      expect(Math.max(...leverages)).toBeLessThanOrEqual(maximumLeverage);
+    }
+  });
+});
+
+describe("doubling price", () => {
+  it("is 100 / leverage percent away from the entry", () => {
+    expect(doublingMovePercent(232)).toBeCloseTo(0.43103, 4);
+    expect(doublingMovePercent(2)).toBe(50);
+    expect(doublingMovePercent(0)).toBe(100);
+  });
+
+  it("sits above the entry for a long and below it for a short", () => {
+    expect(doublingPrice(100, 50, "long")).toBeCloseTo(102, 9);
+    expect(doublingPrice(100, 50, "short")).toBeCloseTo(98, 9);
+  });
+
+  it("never goes negative and needs a usable entry price", () => {
+    expect(doublingPrice(100, 1, "short")).toBe(0);
+    expect(doublingPrice(null, 10, "long")).toBeNull();
+    expect(doublingPrice(0, 10, "long")).toBeNull();
+    expect(doublingPrice(Number.NaN, 10, "long")).toBeNull();
   });
 });

@@ -24,6 +24,8 @@ const SWATCH_CLASS_NAMES: Readonly<Record<ColorTokenName, string>> = {
   "regime-mumu": "bg-regime-mumu",
   "regime-bobo": "bg-regime-bobo",
   "regime-dodo": "bg-regime-dodo",
+  gain: "bg-gain",
+  loss: "bg-loss",
 };
 
 const TYPE_SCALE_SPECIMENS = [

@@ -3,6 +3,10 @@
 // passdown's own microcopy: quote countdown, fill rule, refusal heading, sending and checking labels). Rules from
 // passdown 2.1 and 2.8: sentence case, no em dashes, no buy or sell framing, no projected profit, no thrill naming of
 // leverage. Strings marked [Proposed] are not in either spec and need owner review.
+//
+// The strings under "Degen ticket" follow the owner's degen direction (December 2026) and knowingly depart from two
+// of those rules: the tier names are playful, and the doubling line states what a favourable move would pay. Both
+// are marked [Degen] so a later copy review can find them.
 
 import type { BuilderFeeInactiveReason } from "./trading-api";
 import type { TicketSide, UnknownOutcomeReason } from "./order-ticket-state";
@@ -43,6 +47,30 @@ export const ORDER_TICKET_COPY = {
     `At ${leverageText}, a ${percentText} move against you liquidates this position.`,
   liquidationMoveUpperBound: (leverageText: string, percentText: string): string =>
     `At ${leverageText}, a move of less than ${percentText} against you can liquidate this position.`,
+  // Degen ticket ------------------------------------------------------------------------------------------------
+  // [Degen] Leverage tiers, lowest first; the last is always the market's own maximum.
+  leverageTiersLabel: "Leverage tiers",
+  leverageTierName: { low: "Scuttle", middle: "Pinch", maximum: "Full claw" },
+  leverageTierAccessible: (tierName: string, leverageText: string): string =>
+    `${tierName}, ${leverageText}`,
+  oneTapLabel: "One tap",
+  oneTapOnNote:
+    "One tap is on. A market order is sent on the first press once Imperial's pre-check passes, with no review step.",
+  oneTapOffNote: "One tap is off. You review each order before it is sent.",
+  // [Degen] The primary action while One tap is on, for example "Long SOL 100x now".
+  oneTapSend: (side: TicketSide, symbol: string, leverageText: string): string =>
+    `${side === "long" ? "Long" : "Short"} ${symbol} ${leverageText} now`,
+  outcomeHeading: "What this order does",
+  doublesLabel: "Doubles",
+  // [Degen] Before fees and funding, which is said next to it.
+  doublesDetail: (signedPercentText: string, amountText: string): string =>
+    `a ${signedPercentText} move pays +${amountText} USDC before fees`,
+  doublesAtZero: "a short at 1x doubles only if the price reaches zero",
+  liquidationLabel: "Liquidation",
+  liquidationDetail: (signedPercentText: string, amountText: string): string =>
+    `a ${signedPercentText} move loses all ${amountText} USDC`,
+  outcomeNeedsQuote: "Enter collateral to see these prices",
+  outcomeNeedsWallet: "Connect a wallet to see Imperial's liquidation price",
   limitPriceLabel: "Limit price",
   triggerPriceLabel: "Trigger price",
   markPriceButton: (priceText: string): string => `Mark ${priceText}`,

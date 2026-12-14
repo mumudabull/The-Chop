@@ -11,6 +11,11 @@
 // Double-fill protection: a ref claims the submit synchronously on the first press, the reducer accepts a submit only
 // from Review, the order request is never retried, and an unknown outcome leads to a status check before the ticket
 // can return to Draft.
+//
+// Degen ticket: leverage shows the market maximum until the trader picks one, and One tap (off until the trader turns
+// it on, and off again after a reload) sends a market open on the first press. One tap still opens Review and waits
+// for Imperial's preflight to pass, then presses Confirm itself, so it reuses every guard above. A refusal, an
+// unavailable preflight or moved prices leave the Review on screen for the trader to decide.
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -33,7 +38,9 @@ import {
   buildOpenInstruction,
   buildTriggerInstruction,
   INITIAL_TICKET_STATE,
+  isOneTapOrder,
   isOrderLocked,
+  resolveDraftLeverage,
   reviewedPricesFromPreview,
   ticketReducer,
   type OrderDraft,
@@ -111,8 +118,15 @@ export interface OrderTicketController {
   /** The primary action's state in Draft. */
   readonly canReview: boolean;
   readonly isConfirming: boolean;
+  /** One tap: a market open is sent on the first press once Imperial's preflight passes. Off by default. */
+  readonly isOneTapEnabled: boolean;
+  /** True when the current draft would be sent by one press (One tap is on and the order is a market open). */
+  readonly isOneTapActive: boolean;
+  readonly setOneTapEnabled: (isEnabled: boolean) => void;
   readonly edit: (changes: Partial<OrderDraft>) => void;
   readonly openReview: () => void;
+  /** The primary action while One tap is active: opens Review and confirms it as soon as the preflight passes. */
+  readonly sendWithOneTap: () => void;
   readonly openCloseReview: (position: TradePosition) => void;
   readonly confirm: () => void;
   readonly backToDraft: () => void;
@@ -137,9 +151,15 @@ export function useOrderTicket(symbol: string): OrderTicketController {
   const wallet = session.status === "signed_out" ? null : session.wallet;
   const sessionIdentity = sessionIdentityOf(session);
 
-  const [state, dispatch] = useReducer(ticketReducer, INITIAL_TICKET_STATE);
+  const [storedState, dispatch] = useReducer(ticketReducer, INITIAL_TICKET_STATE);
   const [accountRefreshToken, setAccountRefreshToken] = useState(0);
   const [isConfirming, setIsConfirming] = useState(false);
+  // Held in memory only, like the session: a reload or a new tab starts with One tap off.
+  const [isOneTapEnabled, setOneTapEnabled] = useState(false);
+  // The Review a one-tap press opened. Confirm is pressed for that Review only, and only once.
+  const oneTapReviewGenerationRef = useRef<number | null>(null);
+  // The latest confirm, so the one-tap effect calls the one that sees the passed preflight.
+  const confirmRef = useRef<() => void>(() => undefined);
   // Claimed synchronously on Confirm so a second press can never start a second order.
   const submitClaimRef = useRef<string | null>(null);
   // Each Review gets a number; a preflight answer for an older Review is ignored.
@@ -177,7 +197,14 @@ export function useOrderTicket(symbol: string): OrderTicketController {
   const marketView = market.data?.market ?? null;
   const config = configResource.data;
   const halt = haltResource.data;
-  const { draft, phase } = state;
+  const maximumLeverage = marketView === null ? 1 : ticketMaximumLeverage(marketView.maxLeverage);
+  // Everything below reads this draft: the stored one with the market maximum standing in until leverage is chosen.
+  const draft = resolveDraftLeverage(
+    storedState.draft,
+    marketView === null ? null : maximumLeverage,
+  );
+  const { phase } = storedState;
+  const state: TicketState = { draft, phase };
 
   const positions = (account.data?.positions ?? []).filter(
     (position) => position.side !== "unknown",
@@ -206,8 +233,8 @@ export function useOrderTicket(symbol: string): OrderTicketController {
   })();
 
   const slippageBps = draft.slippageBps ?? config?.defaults.slippageBps ?? 100;
-  const leverageCap = config?.defaults.leverageCap ?? 10;
-  const maximumLeverage = marketView === null ? 1 : ticketMaximumLeverage(marketView.maxLeverage);
+  // No cap is assumed while the config is loading; chop-api's default is "no cap" unless the operator sets one.
+  const leverageCap = config?.defaults.leverageCap ?? Number.POSITIVE_INFINITY;
   const isOpenOrder = draft.orderType === "market" || draft.orderType === "limit";
   const isAboveCap = isOpenOrder && draft.leverage > leverageCap;
 
@@ -351,16 +378,17 @@ export function useOrderTicket(symbol: string): OrderTicketController {
     });
   };
 
-  const openReview = () => {
+  /** Opens Review for the current draft and starts Imperial's preflight. Returns whether a Review opened. */
+  const beginReview = (): boolean => {
     if (!canReview || marketView === null) {
-      return;
+      return false;
     }
     let instruction: OrderInstruction | null = null;
     let reviewedPrices = null;
     if (isOpenOrder) {
       const preview = quote.current?.preview;
       if (preview === undefined) {
-        return;
+        return false;
       }
       instruction = buildOpenInstruction({
         draft,
@@ -381,10 +409,36 @@ export function useOrderTicket(symbol: string): OrderTicketController {
       });
     }
     if (instruction === null) {
-      return;
+      return false;
     }
     dispatch({ type: "review_opened", instruction, reviewedPrices });
     runPreflight(instruction);
+    return true;
+  };
+
+  const openReview = () => {
+    beginReview();
+  };
+
+  const isOneTapActive = isOneTapEnabled && isOneTapOrder(draft);
+
+  const changeOneTapEnabled = (isEnabled: boolean) => {
+    // Turning One tap off also withdraws a press that is still waiting on the preflight.
+    if (!isEnabled) {
+      oneTapReviewGenerationRef.current = null;
+    }
+    setOneTapEnabled(isEnabled);
+  };
+
+  const sendWithOneTap = () => {
+    if (!isOneTapActive) {
+      beginReview();
+      return;
+    }
+    if (beginReview()) {
+      // runPreflight has just numbered this Review; Confirm is pressed for this number only.
+      oneTapReviewGenerationRef.current = reviewGenerationRef.current;
+    }
   };
 
   const openCloseReview = (position: TradePosition) => {
@@ -497,6 +551,26 @@ export function useOrderTicket(symbol: string): OrderTicketController {
     })();
   };
 
+  useEffect(() => {
+    confirmRef.current = confirm;
+  });
+
+  // One tap: once Imperial's preflight passes for the Review a one-tap press opened, press Confirm once. A refused
+  // or unavailable preflight, moved prices, an edit or leaving the Review never reach this, so the trader decides.
+  const isReviewReadyToConfirm =
+    phase.name === "review" && phase.preflight.status === "passed" && !phase.pricesChanged;
+  useEffect(() => {
+    if (
+      !isReviewReadyToConfirm ||
+      oneTapReviewGenerationRef.current === null ||
+      oneTapReviewGenerationRef.current !== reviewGenerationRef.current
+    ) {
+      return;
+    }
+    oneTapReviewGenerationRef.current = null;
+    confirmRef.current();
+  }, [isReviewReadyToConfirm]);
+
   // After an unknown outcome, read Imperial at once; the trader can check again.
   const runOrderCheck = () => {
     if (phase.name !== "checking") {
@@ -596,8 +670,12 @@ export function useOrderTicket(symbol: string): OrderTicketController {
     isAboveCap,
     canReview,
     isConfirming: isConfirming || isOrderLocked(phase),
+    isOneTapEnabled,
+    isOneTapActive,
+    setOneTapEnabled: changeOneTapEnabled,
     edit,
     openReview,
+    sendWithOneTap,
     openCloseReview,
     confirm,
     backToDraft,

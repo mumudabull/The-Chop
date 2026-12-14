@@ -1,16 +1,16 @@
 "use client";
 
 // File: apps/web/src/components/trade/order-ticket/leverage-control.tsx
-// Purpose: the ticket's leverage control (passdown 2.4 b, spec v1 3.2 item 6): a one-decimal numeric field with minus
-// and plus steppers, a slider from 1x to the market's maximum (logarithmic when the maximum is above 20x, like
-// Imperial's), preset chips, a tick for the trader's own cap, and, once leverage passes that cap, an inline note and
-// the explicit "Proceed above my cap" checkbox. The track never changes colour with leverage (no traffic lights).
+// Purpose: the ticket's leverage control (passdown 2.4 b, spec v1 3.2 item 6, and the degen ticket): a one-decimal
+// numeric field with minus and plus steppers, a slider from 1x to the market's maximum (logarithmic when the maximum
+// is above 20x, like Imperial's), three tier buttons derived from the market's own maximum (the last one is the
+// maximum), a tick for the operator's leverage cap when one is set below the maximum, and, once leverage passes that
+// cap, an inline note and the explicit "Proceed above my cap" checkbox. The track never changes colour with leverage.
 
 import { Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { IconButton } from "@/components/ui/button";
-import { ToggleChip } from "@/components/ui/chip";
 import { Field, TEXT_CONTROL_CLASS_NAMES } from "@/components/ui/field";
 import { Slider } from "@/components/ui/slider";
 import { joinClassNames } from "@/lib/class-names";
@@ -18,7 +18,7 @@ import { ORDER_TICKET_COPY } from "@/lib/trading/order-ticket-copy";
 import {
   formatLeverage,
   leverageMarks,
-  leveragePresets,
+  leverageTiers,
   leverageToSliderStep,
   LEVERAGE_SLIDER_STEPS,
   roundLeverage,
@@ -160,31 +160,37 @@ export function LeverageControl({
         }}
       />
       <div
-        className="flex flex-wrap gap-1.5"
+        className="grid grid-flow-col auto-cols-fr gap-2"
         role="group"
-        aria-label={ORDER_TICKET_COPY.leveragePresetsLabel}
+        aria-label={ORDER_TICKET_COPY.leverageTiersLabel}
       >
-        {leveragePresets(maximumLeverage).map((preset) => (
-          <ToggleChip
-            key={preset}
-            isPressed={leverage === preset}
-            disabled={disabled}
-            onClick={() => {
-              onLeverageChange(preset);
-            }}
-          >
-            {formatLeverage(preset)}
-          </ToggleChip>
-        ))}
-        <ToggleChip
-          isPressed={leverage === maximumLeverage}
-          disabled={disabled}
-          onClick={() => {
-            onLeverageChange(maximumLeverage);
-          }}
-        >
-          {ORDER_TICKET_COPY.leverageMaximumChip}
-        </ToggleChip>
+        {leverageTiers(maximumLeverage).map((tier) => {
+          const isPressed = leverage === tier.leverage;
+          const tierName = ORDER_TICKET_COPY.leverageTierName[tier.name];
+          const leverageText = formatLeverage(tier.leverage);
+          return (
+            <button
+              key={tier.name}
+              type="button"
+              aria-pressed={isPressed}
+              aria-label={ORDER_TICKET_COPY.leverageTierAccessible(tierName, leverageText)}
+              disabled={disabled}
+              className={joinClassNames(
+                "flex h-14 flex-col items-center justify-center rounded-input border transition-colors duration-150",
+                isPressed
+                  ? "border-ink bg-ink text-white"
+                  : "border-ink-muted bg-surface text-ink hover:bg-canvas",
+                "disabled:cursor-not-allowed disabled:border-hairline disabled:bg-canvas disabled:text-ink-muted",
+              )}
+              onClick={() => {
+                onLeverageChange(tier.leverage);
+              }}
+            >
+              <span className="text-heading tabular-nums">{leverageText}</span>
+              <span className="text-caption font-medium">{tierName}</span>
+            </button>
+          );
+        })}
       </div>
       {isAboveCap ? (
         <div className="flex flex-col gap-1 rounded-card border border-hairline bg-canvas p-2">

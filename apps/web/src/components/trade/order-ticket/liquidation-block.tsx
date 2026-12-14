@@ -2,11 +2,10 @@
 // Purpose: LiquidationBlock (passdown 2.5): Imperial's projected liquidation price for this order, how far it is from
 // the entry, and the collateral lost there, shown before submit on every breakpoint (passdown 2.11). The price is
 // Imperial's own projection (GET /armada/liquidation-preview through chop-api); when Imperial cannot project one, the
-// row says so instead of estimating. Also the plain line shown above 20x (spec v1 3.2 item 6).
+// row says so instead of estimating. The plain-words line about the liquidating move now lives in OutcomeBlock.
 
 import { CONNECT_COPY } from "@/lib/interface-copy";
 import { ORDER_TICKET_COPY } from "@/lib/trading/order-ticket-copy";
-import { formatLeverage, liquidationMoveDescription } from "@/lib/trading/order-ticket-math";
 import { formatMovePercent, formatTicketPrice, formatUsd } from "@/lib/trading/ticket-format";
 import type { TradePreview } from "@/lib/trading/trading-api";
 import { ReviewRow, ReviewRowSkeleton } from "./review-row";
@@ -71,29 +70,5 @@ export function LiquidationBlock({
     >
       {formatTicketPrice(liquidation.price, priceDecimals)}
     </ReviewRow>
-  );
-}
-
-/** Above 20x: the move against the position that liquidates it, in plain words. */
-export function HighLeverageLine({
-  leverage,
-  liquidation,
-}: {
-  readonly leverage: number;
-  readonly liquidation: TradePreview["liquidation"] | null;
-}) {
-  if (leverage <= 20) {
-    return null;
-  }
-  const projected = liquidation?.available === true ? liquidation.distancePercent : null;
-  const move = liquidationMoveDescription(leverage, projected);
-  const leverageText = formatLeverage(leverage);
-  const percentText = formatMovePercent(move.percent);
-  return (
-    <p className="text-caption text-ink-muted">
-      {move.isUpperBound
-        ? ORDER_TICKET_COPY.liquidationMoveUpperBound(leverageText, percentText)
-        : ORDER_TICKET_COPY.liquidationMoveExact(leverageText, percentText)}
-    </p>
   );
 }

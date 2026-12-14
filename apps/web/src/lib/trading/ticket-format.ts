@@ -1,7 +1,8 @@
 // File: apps/web/src/lib/trading/ticket-format.ts
 // Purpose: number formatting for the order ticket, built on lib/number-format.ts so every figure uses the same
 // locale and tabular rules: USD to the cent, fee rates in bps without trailing zeros, prices at the market's own
-// precision, and percentages for distances and break-even moves. A missing value is never shown as zero.
+// precision, and percentages (unsigned and signed) for distances and break-even moves. A missing value is never
+// shown as zero.
 
 import { formatNumber, formatPercent, formatPrice } from "../number-format";
 
@@ -23,4 +24,9 @@ export function formatTicketPrice(value: number, priceDecimals: number): string 
 /** "9.02%": an unsigned distance or move. Small values keep three decimals so they never read as zero. */
 export function formatMovePercent(percent: number): string {
   return formatPercent(Math.abs(percent), Math.abs(percent) < 0.1 ? 3 : 2);
+}
+
+/** "+0.431%" or "-9.02%": a signed price move, with the same precision rule as formatMovePercent. */
+export function formatSignedMovePercent(percent: number): string {
+  return formatPercent(percent, Math.abs(percent) < 0.1 ? 3 : 2, true);
 }

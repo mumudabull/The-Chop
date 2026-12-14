@@ -3,7 +3,8 @@
 // Submitting, Checking (after an order whose outcome is unknown, before another submit is allowed) and Result
 // (accepted, refused verbatim, or not sent). The reducer is pure: it never sends anything, and it refuses transitions
 // that would let a second order start while one is in flight or unchecked. Also builds the order instructions sent to
-// chop-api from the draft and the latest preview, and reads an order check for rows created since the submit.
+// chop-api from the draft and the latest preview, reads an order check for rows created since the submit, and holds
+// the degen ticket's two rules: leverage defaults to the market maximum until chosen, and one tap is for market opens.
 
 import type { ChopApiFailure } from "../chop-api/chop-api-request";
 import {
@@ -32,6 +33,11 @@ export interface OrderDraft {
   /** Margin committed to the position, USDC decimal text as typed. */
   readonly collateralText: string;
   readonly leverage: number;
+  /**
+   * False until the trader picks a leverage. While false the ticket shows and prices the market's maximum (the
+   * degen default) in place of `leverage`; see `resolveDraftLeverage`.
+   */
+  readonly hasChosenLeverage: boolean;
   readonly limitPriceText: string;
   readonly triggerPriceText: string;
   /** The trader's slippage limit, or null to use chop-api's configured default. */
@@ -47,6 +53,7 @@ export const INITIAL_DRAFT: OrderDraft = Object.freeze({
   orderType: "market",
   collateralText: "",
   leverage: 2,
+  hasChosenLeverage: false,
   limitPriceText: "",
   triggerPriceText: "",
   slippageBps: null,
@@ -156,6 +163,10 @@ export type TicketAction =
 /** Draft fields that only make sense for one order type are left alone; the trader may switch back. */
 function applyEdit(draft: OrderDraft, changes: Partial<OrderDraft>): OrderDraft {
   const next = { ...draft, ...changes };
+  // Any leverage edit is the trader's own choice from then on, including choosing the market maximum.
+  if (changes.leverage !== undefined) {
+    next.hasChosenLeverage = true;
+  }
   // Consent above the cap is given for one leverage; changing leverage asks again.
   if (
     changes.leverage !== undefined &&
@@ -339,6 +350,30 @@ function phaseForAnsweredResult(
         check: { status: "loading" },
       };
   }
+}
+
+/**
+ * The draft the ticket shows, prices and sends. Until the trader picks a leverage, that is the market's maximum
+ * (the degen default); with no market loaded yet, the stored leverage stands in. The result is marked as chosen so
+ * an instruction built from it carries the leverage the trader saw.
+ */
+export function resolveDraftLeverage(
+  draft: OrderDraft,
+  maximumLeverage: number | null,
+): OrderDraft {
+  if (draft.hasChosenLeverage || maximumLeverage === null) {
+    return draft;
+  }
+  return { ...draft, leverage: maximumLeverage };
+}
+
+/**
+ * One tap applies to market opens only: a limit, take profit, stop loss or close always goes through Review. The
+ * order is still sent through Review's own path (Imperial's preflight must pass first), so every double-fill guard
+ * stays in force; one tap only removes the second press.
+ */
+export function isOneTapOrder(draft: OrderDraft): boolean {
+  return draft.orderType === "market";
 }
 
 /** True while an order is on its way or its outcome is unchecked: nothing else may be sent. */
