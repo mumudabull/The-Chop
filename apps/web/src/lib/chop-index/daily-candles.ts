@@ -20,6 +20,14 @@ export function toUtcDayStart(unixSeconds: number): number {
   return Math.floor(unixSeconds / SECONDS_PER_DAY) * SECONDS_PER_DAY;
 }
 
+/**
+ * The 00:00 UTC moment a daily candle closes: the start of the next UTC day. A candle that opens on
+ * Dec 11 closes at 00:00 UTC on Dec 12, so close dates shown to people use this, not the day start.
+ */
+export function closeTimeOfDay(dayStartUnixSeconds: number): number {
+  return dayStartUnixSeconds + SECONDS_PER_DAY;
+}
+
 /** ISO date ("2026-12-13") of a UTC day start, used as a stable key and in tests. */
 export function formatUtcDayKey(dayStartUnixSeconds: number): string {
   return new Date(dayStartUnixSeconds * 1000).toISOString().slice(0, 10);

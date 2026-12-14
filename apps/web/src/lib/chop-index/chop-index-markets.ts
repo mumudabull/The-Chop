@@ -13,6 +13,12 @@ export interface ChopIndexMarket {
   readonly displayName: string;
   readonly basket: ChopBasketId;
   /**
+   * True for markets that trade every UTC day (crypto). Their daily series must have no missing days:
+   * a gap would silently join two non-adjacent days into one true range and one streak. Stock markets
+   * skip weekends and holidays by design, so they are not checked this way.
+   */
+  readonly tradesEveryDay: boolean;
+  /**
    * Pyth Benchmarks TradingView-shim symbol for the market's daily candles. [Assumption] Pyth's spot
    * reference price is the series the owner planned (plan section 5.1); Imperial's API lists no candles
    * path, so Imperial mark candles cannot be used yet.
@@ -21,23 +27,55 @@ export interface ChopIndexMarket {
 }
 
 export const CHOP_INDEX_MARKETS: readonly ChopIndexMarket[] = [
-  { symbol: "BTC", displayName: "Bitcoin", basket: "crypto", pythSymbol: "Crypto.BTC/USD" },
-  { symbol: "ETH", displayName: "Ether", basket: "crypto", pythSymbol: "Crypto.ETH/USD" },
-  { symbol: "SOL", displayName: "Solana", basket: "crypto", pythSymbol: "Crypto.SOL/USD" },
+  {
+    symbol: "BTC",
+    displayName: "Bitcoin",
+    basket: "crypto",
+    tradesEveryDay: true,
+    pythSymbol: "Crypto.BTC/USD",
+  },
+  {
+    symbol: "ETH",
+    displayName: "Ether",
+    basket: "crypto",
+    tradesEveryDay: true,
+    pythSymbol: "Crypto.ETH/USD",
+  },
+  {
+    symbol: "SOL",
+    displayName: "Solana",
+    basket: "crypto",
+    tradesEveryDay: true,
+    pythSymbol: "Crypto.SOL/USD",
+  },
   {
     symbol: "SPY",
     displayName: "S&P 500 ETF",
     basket: "stocks",
+    tradesEveryDay: false,
     pythSymbol: "Equity.US.SPY/USD",
   },
   {
     symbol: "QQQ",
     displayName: "Nasdaq 100 ETF",
     basket: "stocks",
+    tradesEveryDay: false,
     pythSymbol: "Equity.US.QQQ/USD",
   },
-  { symbol: "NVDA", displayName: "Nvidia", basket: "stocks", pythSymbol: "Equity.US.NVDA/USD" },
-  { symbol: "TSLA", displayName: "Tesla", basket: "stocks", pythSymbol: "Equity.US.TSLA/USD" },
+  {
+    symbol: "NVDA",
+    displayName: "Nvidia",
+    basket: "stocks",
+    tradesEveryDay: false,
+    pythSymbol: "Equity.US.NVDA/USD",
+  },
+  {
+    symbol: "TSLA",
+    displayName: "Tesla",
+    basket: "stocks",
+    tradesEveryDay: false,
+    pythSymbol: "Equity.US.TSLA/USD",
+  },
 ];
 
 export interface ChopBasketDefinition {

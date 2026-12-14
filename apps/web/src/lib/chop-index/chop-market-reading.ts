@@ -10,7 +10,9 @@ import { gradeForChopScore, type ChopGradeLetter } from "./chop-grade";
 import type { ChopIndexMarket } from "./chop-index-markets";
 import {
   normalizeDailyCandles,
+  SECONDS_PER_DAY,
   splitFinishedAndFormingCandles,
+  toUtcDayStart,
   type DailyCandle,
 } from "./daily-candles";
 import { classifyDailyRegimes, type ClassifiedDay } from "./regime-classifier";
@@ -53,6 +55,56 @@ export type ChopMarketResult =
       readonly reason: string;
     };
 
+/**
+ * Finished days that must be present, back to back, for a market that trades every day: every sparkline
+ * day's CHOP window (14 days plus the day before it, for the first true range) ends inside this span.
+ */
+export const CONTINUOUS_HISTORY_DAYS = CHOP_HISTORY_DAYS + CHOP_LENGTH_DAYS;
+
+export const MISSING_DAY_REASON =
+  "The price source is missing a recent day for this market, so no score is shown until it is filled.";
+
+export type ContinuityCheckResult =
+  | { readonly status: "continuous"; readonly finishedCandles: readonly DailyCandle[] }
+  | { readonly status: "missing-recent-day" };
+
+/**
+ * For a market that trades every UTC day, checks that its finished candles have no missing day in the
+ * scored span and that the newest one is yesterday's. A gap older than the scored span only drops the
+ * candles before it, so the classifier never joins two non-adjacent days; the hysteresis and streaks
+ * then restart after the gap, and a streak that reaches that point is marked approximate as usual.
+ */
+export function checkDailyContinuity(
+  finishedCandles: readonly DailyCandle[],
+  nowUnixSeconds: number,
+): ContinuityCheckResult {
+  const newestCandle = finishedCandles.at(-1);
+  const yesterdayStart = toUtcDayStart(nowUnixSeconds) - SECONDS_PER_DAY;
+  if (newestCandle?.dayStartUnixSeconds !== yesterdayStart) {
+    return { status: "missing-recent-day" };
+  }
+  // Walk back from the newest candle to the first gap; normalized candles are sorted and deduplicated.
+  let firstContiguousIndex = finishedCandles.length - 1;
+  while (firstContiguousIndex > 0) {
+    const candle = finishedCandles[firstContiguousIndex];
+    const previousCandle = finishedCandles[firstContiguousIndex - 1];
+    if (
+      candle === undefined ||
+      previousCandle === undefined ||
+      candle.dayStartUnixSeconds - previousCandle.dayStartUnixSeconds !== SECONDS_PER_DAY
+    ) {
+      break;
+    }
+    firstContiguousIndex -= 1;
+  }
+  const contiguousCandles = finishedCandles.slice(firstContiguousIndex);
+  const reachesSourceStart = firstContiguousIndex === 0;
+  if (!reachesSourceStart && contiguousCandles.length < CONTINUOUS_HISTORY_DAYS) {
+    return { status: "missing-recent-day" };
+  }
+  return { status: "continuous", finishedCandles: contiguousCandles };
+}
+
 function toGradedDay(classifiedDay: ClassifiedDay): GradedDay {
   return {
     ...classifiedDay,
@@ -90,10 +142,16 @@ export function buildChopMarketReading(
   nowUnixSeconds: number,
 ): ChopMarketResult {
   const normalizedCandles = normalizeDailyCandles(rawCandles);
-  const { finishedCandles, formingCandle } = splitFinishedAndFormingCandles(
-    normalizedCandles,
-    nowUnixSeconds,
-  );
+  const split = splitFinishedAndFormingCandles(normalizedCandles, nowUnixSeconds);
+  const { formingCandle } = split;
+  let finishedCandles: readonly DailyCandle[] = split.finishedCandles;
+  if (market.tradesEveryDay) {
+    const continuity = checkDailyContinuity(finishedCandles, nowUnixSeconds);
+    if (continuity.status === "missing-recent-day") {
+      return { status: "unavailable", market, reason: MISSING_DAY_REASON };
+    }
+    finishedCandles = continuity.finishedCandles;
+  }
   if (finishedCandles.length < MINIMUM_FINISHED_CANDLES) {
     return {
       status: "unavailable",

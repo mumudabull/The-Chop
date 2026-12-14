@@ -3,7 +3,12 @@
 // averages, the half-and-half headline, and that one failing market blanks only its basket and the headline.
 
 import { describe, expect, it } from "vitest";
-import { buildChopMarketReading } from "./chop-market-reading";
+import {
+  buildChopMarketReading,
+  checkDailyContinuity,
+  CONTINUOUS_HISTORY_DAYS,
+  MISSING_DAY_REASON,
+} from "./chop-market-reading";
 import { CHOP_INDEX_MARKETS } from "./chop-index-markets";
 import { loadChopIndex } from "./load-chop-index";
 import { CandleSourceError } from "./pyth-daily-candles";
@@ -34,6 +39,61 @@ describe("buildChopMarketReading", () => {
   it("says why a market with too little history has no score", () => {
     const result = buildChopMarketReading(bitcoin, sidewaysCandles(10), NOW_UNIX_SECONDS);
     expect(result.status).toBe("unavailable");
+  });
+
+  it("refuses a crypto market with a missing day inside the scored span", () => {
+    const candles = sidewaysCandles(41).filter(
+      (candle) => candle.dayStartUnixSeconds !== dayStartAt(30),
+    );
+    const result = buildChopMarketReading(bitcoin, candles, NOW_UNIX_SECONDS);
+    expect(result).toEqual({ status: "unavailable", market: bitcoin, reason: MISSING_DAY_REASON });
+  });
+
+  it("refuses a crypto market whose newest finished day is not yesterday", () => {
+    const result = buildChopMarketReading(bitcoin, sidewaysCandles(39), NOW_UNIX_SECONDS);
+    expect(result.status).toBe("unavailable");
+  });
+
+  it("still scores a stock market that skips days", () => {
+    const spy = CHOP_INDEX_MARKETS.find((market) => market.symbol === "SPY");
+    if (spy === undefined) {
+      throw new Error("SPY is missing from the index markets");
+    }
+    const candles = sidewaysCandles(41).filter(
+      (candle) => candle.dayStartUnixSeconds !== dayStartAt(30),
+    );
+    expect(buildChopMarketReading(spy, candles, NOW_UNIX_SECONDS).status).toBe("ready");
+  });
+});
+
+describe("checkDailyContinuity", () => {
+  const gapDayIndex = 5;
+  const lastDayIndex = gapDayIndex + CONTINUOUS_HISTORY_DAYS;
+  const nowAfterLastDay = dayStartAt(lastDayIndex + 1) + 3600;
+
+  it("keeps only the candles after a gap older than the scored span", () => {
+    const candles = sidewaysCandles(lastDayIndex + 1).filter(
+      (candle) => candle.dayStartUnixSeconds !== dayStartAt(gapDayIndex),
+    );
+    const result = checkDailyContinuity(candles, nowAfterLastDay);
+    expect(result.status).toBe("continuous");
+    if (result.status !== "continuous") {
+      return;
+    }
+    expect(result.finishedCandles).toHaveLength(CONTINUOUS_HISTORY_DAYS);
+    expect(result.finishedCandles[0]?.dayStartUnixSeconds).toBe(dayStartAt(gapDayIndex + 1));
+  });
+
+  it("refuses a gap one day inside the scored span", () => {
+    const candles = sidewaysCandles(lastDayIndex + 1).filter(
+      (candle) => candle.dayStartUnixSeconds !== dayStartAt(gapDayIndex + 1),
+    );
+    expect(checkDailyContinuity(candles, nowAfterLastDay).status).toBe("missing-recent-day");
+  });
+
+  it("keeps a short series with no gap for the minimum-history check to judge", () => {
+    const result = checkDailyContinuity(sidewaysCandles(20), dayStartAt(20) + 60);
+    expect(result.status).toBe("continuous");
   });
 });
 

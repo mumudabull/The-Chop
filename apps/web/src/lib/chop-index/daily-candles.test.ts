@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  closeTimeOfDay,
   DailyCandleValidationError,
   formatUtcDayKey,
   normalizeDailyCandles,
@@ -65,5 +66,9 @@ describe("day helpers", () => {
   it("floors to the UTC day and formats a stable key", () => {
     expect(toUtcDayStart(dayStartAt(4) + SECONDS_PER_DAY - 1)).toBe(dayStartAt(4));
     expect(formatUtcDayKey(dayStartAt(0))).toBe("2026-01-01");
+  });
+
+  it("dates a candle's close at 00:00 UTC on the next day", () => {
+    expect(formatUtcDayKey(closeTimeOfDay(dayStartAt(0)))).toBe("2026-01-02");
   });
 });

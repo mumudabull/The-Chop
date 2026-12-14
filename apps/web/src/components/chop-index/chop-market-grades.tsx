@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ChopMarketReading, ChopMarketResult } from "@/lib/chop-index/chop-market-reading";
+import { closeTimeOfDay } from "@/lib/chop-index/daily-candles";
 import { getButtonClassNames } from "@/components/ui/button";
 import { NumberText, PercentText } from "@/components/ui/number-text";
 import { RegimeBadge } from "@/components/ui/regime-badge";
@@ -27,15 +28,16 @@ function marketOf(result: ChopMarketResult) {
   return result.status === "ready" ? result.reading.market : result.market;
 }
 
-/** "Dec 11": month and day of a UTC close, short enough to sit under the market name. */
+/** "Dec 12": month and day of a 00:00 UTC close, short enough to sit under the market name. */
 const CLOSE_DATE_FORMAT = new Intl.DateTimeFormat(TIME_LOCALE, {
   month: "short",
   day: "numeric",
   timeZone: UTC_TIME_ZONE,
 });
 
+/** Date of the close that finished the candle starting at dayStartUnixSeconds (the next UTC day). */
 function formatCloseDate(dayStartUnixSeconds: number): string {
-  return CLOSE_DATE_FORMAT.format(new Date(dayStartUnixSeconds * 1000));
+  return CLOSE_DATE_FORMAT.format(new Date(closeTimeOfDay(dayStartUnixSeconds) * 1000));
 }
 
 function MarketName({

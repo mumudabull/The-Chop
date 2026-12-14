@@ -7,6 +7,7 @@ import type { ChopIndexSnapshot } from "@/lib/chop-index/chop-index-snapshot";
 import { ErrorState } from "@/components/ui/error-state";
 import { DisclaimerLine } from "@/components/ui/compliance-lines";
 import { TimeText } from "@/components/ui/time-text";
+import { closeTimeOfDay } from "@/lib/chop-index/daily-candles";
 import { CHOP_INDEX_COPY } from "@/lib/interface-copy";
 import { formatTimeInZone, UTC_TIME_ZONE } from "@/lib/time-format";
 import { ChopGradeScale } from "./chop-grade-scale";
@@ -30,7 +31,12 @@ export function ChopIndexSection({ snapshot }: ChopIndexSectionProps) {
         {hasAnyReading ? (
           <p className="text-caption text-ink-muted">
             {CHOP_INDEX_COPY.asOfPrefix}{" "}
-            {formatTimeInZone(new Date(newestDayStartUnixSeconds * 1000), "date", UTC_TIME_ZONE)}{" "}
+            {/* The newest reading's candle opened on its day start and closed 24 hours later at 00:00 UTC. */}
+            {formatTimeInZone(
+              new Date(closeTimeOfDay(newestDayStartUnixSeconds) * 1000),
+              "date",
+              UTC_TIME_ZONE,
+            )}{" "}
             {CHOP_INDEX_COPY.asOfSuffix}. {CHOP_INDEX_COPY.computedPrefix}{" "}
             <TimeText value={snapshot.computedAtUnixSeconds * 1000} displayFormat="date-time" />.
           </p>
