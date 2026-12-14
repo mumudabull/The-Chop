@@ -4,7 +4,9 @@
 // no token ticker. External links open in a new tab and say so to assistive technology.
 
 import { ExternalLink } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { CHOP_ART } from "@/components/chop-grade/art";
 import { ExecutionLine, RiskLine } from "@/components/ui/compliance-lines";
 import { SHELL_COPY } from "@/lib/interface-copy";
 import { TRANSPARENCY_DESTINATION } from "@/lib/navigation";
@@ -23,6 +25,16 @@ export function SiteFooter() {
   return (
     <footer className="border-t bg-surface">
       <div className="flex w-full flex-col gap-4 px-4 py-6 lg:px-6">
+        <div className="flex items-center gap-2">
+          <Image
+            src={CHOP_ART.mascot.src}
+            alt=""
+            width={32}
+            height={32}
+            className="size-8 rounded-card object-cover"
+          />
+          <span className="text-caption text-ink">{SHELL_COPY.wordmark}</span>
+        </div>
         <div className="flex flex-col gap-1 md:flex-row md:justify-between md:gap-6">
           <ExecutionLine />
           <RiskLine />

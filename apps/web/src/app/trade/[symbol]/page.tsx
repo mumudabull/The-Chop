@@ -6,6 +6,7 @@
 
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { ChopGradePanel } from "@/components/chop-grade/chop-grade-panel";
 import { RoutePlaceholder } from "@/components/page-frame";
 import { RiskLine } from "@/components/ui/compliance-lines";
 import { PLACEHOLDER_COPY } from "@/lib/interface-copy";
@@ -45,6 +46,7 @@ export default async function TradePage({ params }: TradePageProps) {
   }
   return (
     <RoutePlaceholder title={symbol} description={PLACEHOLDER_COPY.tradeDescription(symbol)}>
+      <ChopGradePanel symbol={symbol} />
       <RiskLine />
     </RoutePlaceholder>
   );

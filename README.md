@@ -10,6 +10,28 @@ been over the last 14 days), and orders execute on Imperial's perpetuals API on 
 
 The CHOP Index describes how a market has moved. It is not a trade signal.
 
+## CHOP grade
+
+The score is the Choppiness Index, length 14, on daily mark candles that close at 00:00 UTC. A letter and a
+tier name describe that score. They are not a trade signal and not a ranking by profit.
+
+| Score         | Letter | Tier                                                                   |
+| ------------- | ------ | ---------------------------------------------------------------------- |
+| 80 to 100     | A      | Locked crab (Snibbu)                                                   |
+| 61.8 up to 80 | B      | Crab range (Snibbu)                                                    |
+| 50 up to 61.8 | C      | Soft range while Snibbu still holds, otherwise Drift                   |
+| 38.2 up to 50 | D      | Turning                                                                |
+| 0 up to 38.2  | E      | Trending (Mumu if the 14-day move was up, Bobo if it was down or flat) |
+| Shock day     | S      | Dodo, for that one day. The streak goes back to one.                   |
+
+Snibbu starts at 61.8 and holds until the score falls below 50. A shock day is a move at least three times
+the median daily swing of the previous 14 days. The rules live in `apps/web/src/components/chop-grade/grade.ts`.
+
+The page reads grades only through `loadChopGrades()` in `apps/web/src/components/chop-grade/load-chop-grades.ts`.
+Imperial's spec has no candle path yet, and chop-api is not deployed, so that function returns unavailable and
+the page says "CHOP data connects when the API is live." It does not invent scores. T8 is the service that
+fills the function in. T9 is the CHOP board on top of that service.
+
 ## Layout
 
 | Path                       | What it is                                                                           |

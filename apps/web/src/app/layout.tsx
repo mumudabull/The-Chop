@@ -11,13 +11,26 @@ import type { ReactNode } from "react";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { AppShell } from "@/components/shell/app-shell";
 
+/**
+ * Absolute origin for Open Graph images. Vercel sets VERCEL_URL per deployment (no scheme). Local
+ * builds fall back to the public production host so shared cards do not point at localhost.
+ */
+function resolveMetadataBase(): URL {
+  const vercelHost = process.env["VERCEL_URL"]?.trim();
+  if (vercelHost !== undefined && vercelHost !== "") {
+    return new URL(`https://${vercelHost}`);
+  }
+  return new URL("https://the-chop.vercel.app");
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: {
     default: "The Chop",
     template: "%s · The Chop",
   },
   description:
-    "A Snibbu trading screen that shows each market's CHOP regime: how sideways it has been over the last 14 days.",
+    "The CHOP Index grades how sideways a market has been. A Snibbu trading screen for perpetuals.",
 };
 
 export const viewport: Viewport = {

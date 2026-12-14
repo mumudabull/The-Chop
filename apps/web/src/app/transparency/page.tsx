@@ -6,6 +6,8 @@
 
 import type { Metadata } from "next";
 import { Check } from "lucide-react";
+import { CHOP_ART } from "@/components/chop-grade/art";
+import { ChopArt } from "@/components/chop-grade/chop-art";
 import { PageContainer } from "@/components/page-frame";
 import { DetailRows, TransparencySection } from "@/components/transparency/detail-rows";
 import { MarketDataPanel } from "@/components/transparency/market-data-panel";
@@ -25,6 +27,12 @@ export default function TransparencyPage() {
         <h1 className="text-title">{TRANSPARENCY_COPY.title}</h1>
         <p className="max-w-2xl text-body text-ink-muted">{TRANSPARENCY_COPY.introduction}</p>
       </header>
+
+      <ChopArt
+        piece={CHOP_ART.weather}
+        className="h-auto w-full max-w-xs rounded-card border"
+        sizes="320px"
+      />
 
       <TransparencySection
         id={TRANSPARENCY_MARKET_DATA_ANCHOR}

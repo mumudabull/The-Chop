@@ -3,8 +3,9 @@
 // be a market symbol. Offers one way back to the Board.
 
 import type { Metadata } from "next";
-import { MapPinOff } from "lucide-react";
 import Link from "next/link";
+import { ChopArt } from "@/components/chop-grade/chop-art";
+import { CHOP_ART } from "@/components/chop-grade/art";
 import { getButtonClassNames } from "@/components/ui/button";
 import { PLACEHOLDER_COPY } from "@/lib/interface-copy";
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: PLACEHOLDER_COPY.notFoundTitle };
 export default function NotFoundPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 py-16 text-center lg:px-6 lg:py-24">
-      <MapPinOff aria-hidden="true" className="size-6 text-ink-muted" strokeWidth={1.5} />
+      <ChopArt piece={CHOP_ART.meditating} className="h-auto w-40" sizes="160px" />
       <div className="flex flex-col gap-2">
         <h1 className="text-title">{PLACEHOLDER_COPY.notFoundTitle}</h1>
         <p className="max-w-sm text-body text-ink-muted">{PLACEHOLDER_COPY.notFoundDescription}</p>

@@ -94,6 +94,7 @@
 
   /* Motion: the only animated value change is a 120ms hairline tint (passdown 2.3). */
   --animate-value-flash: value-flash 120ms linear;
+  --animate-chop-arrive: chop-arrive 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
 
   @keyframes value-flash {
     from {
@@ -101,6 +102,15 @@
     }
     to {
       background-color: transparent;
+    }
+  }
+
+  @keyframes chop-arrive {
+    from {
+      transform: translateY(0.5rem);
+    }
+    to {
+      transform: none;
     }
   }
 }
@@ -120,6 +130,13 @@
     /* Tabular numerals app-wide so prices, scores and sizes align in columns and do not jitter on update. */
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-ink);
+    scrollbar-color: var(--color-hairline) var(--color-canvas);
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-white);
   }
 
   /* While a modal dialog or bottom sheet is open, the page behind it must not scroll. */

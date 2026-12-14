@@ -4,6 +4,8 @@
 // points, tiers or a contract address.
 
 import type { Metadata } from "next";
+import { CHOP_ART } from "@/components/chop-grade/art";
+import { ChopArt } from "@/components/chop-grade/chop-art";
 import { RoutePlaceholder } from "@/components/page-frame";
 import { PLACEHOLDER_COPY } from "@/lib/interface-copy";
 
@@ -14,6 +16,8 @@ export default function RewardsPage() {
     <RoutePlaceholder
       title={PLACEHOLDER_COPY.rewardsTitle}
       description={PLACEHOLDER_COPY.rewardsDescription}
-    />
+    >
+      <ChopArt piece={CHOP_ART.coffee} className="mx-auto h-auto w-full max-w-xs" sizes="320px" />
+    </RoutePlaceholder>
   );
 }
