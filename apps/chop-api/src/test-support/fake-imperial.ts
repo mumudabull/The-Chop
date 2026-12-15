@@ -1,9 +1,9 @@
 // File: apps/chop-api/src/test-support/fake-imperial.ts
 // Purpose: test double for Imperial used by chop-api's tests and the offline load test. It answers REST calls from
-// recorded real responses (market list, halt status, balances), answers the sign-in endpoints with scripted
-// answers, records every request (with its Authorization header and body) so tests can check what chop-api sends
-// upstream, and exposes a scripted /ws/market socket that replays recorded stream frames. Test-only; the build
-// excludes test-support.
+// recorded real responses (market list, halt status, balances, margin, profiles, build-tx refusals), answers the
+// sign-in endpoints with scripted answers, records every request (with its Authorization header and body) so tests
+// can check what chop-api sends upstream, and exposes a scripted /ws/market socket that replays recorded stream
+// frames. Test-only; the build excludes test-support.
 
 import type {
   FetchImplementation,
@@ -11,6 +11,7 @@ import type {
   MarketStreamConnector,
 } from "@the-chop/imperial-client";
 import recordedBalances from "./recorded-mobile-balances.json" with { type: "json" };
+import recordedFunds from "./recorded-funds-responses.json" with { type: "json" };
 import recordedHalts from "./recorded-halt-status.json" with { type: "json" };
 import recordedMarkets from "./recorded-armada-markets.json" with { type: "json" };
 import recordedFrames from "./recorded-market-stream-frames.json" with { type: "json" };
@@ -100,6 +101,15 @@ export class FakeImperial {
     });
   revokeAnswer: UpstreamAnswer = () => jsonResponse(200, { success: true });
   balancesAnswer: UpstreamAnswer = () => jsonResponse(200, recordedBalances.body);
+  // Deposit and withdraw (T5). Recorded answers by default; build-tx has no default because each test builds its
+  // own signed transaction (test-support/test-transaction.ts).
+  marginAnswer: UpstreamAnswer = () => jsonResponse(200, recordedFunds.margin.body);
+  profilesAnswer: UpstreamAnswer = () => jsonResponse(200, recordedFunds.profiles.body);
+  buildTransferAnswer: UpstreamAnswer = () =>
+    jsonResponse(
+      recordedFunds.depositExceedsBalance.status,
+      recordedFunds.depositExceedsBalance.body,
+    );
 
   constructor(private readonly now: () => number = Date.now) {}
 
@@ -127,7 +137,14 @@ export class FakeImperial {
         return this.revokeAnswer(request);
       case "/api/v1/mobile/balances":
         return this.balancesAnswer(request);
+      case "/api/v1/armada/margin":
+        return this.marginAnswer(request);
+      case "/api/v1/deposit/build-tx":
+        return this.buildTransferAnswer(request);
       default:
+        if (/^\/api\/v1\/passthrough\/users\/[^/]+\/profiles$/.test(input.pathname)) {
+          return this.profilesAnswer(request);
+        }
         return jsonResponse(404, { error: `fake Imperial has no route ${input.pathname}` });
     }
   };

@@ -25,6 +25,7 @@ chop-api.
 | `src/validators/armada-market-summary.ts`   | Zod validation for the market fields read today, tied to the generated types.                   |
 | `src/validators/armada-market-listing.ts`   | Per-entry Zod validation of the market list fields chop-api serves.                             |
 | `src/validators/halt-status.ts`             | Zod validation of GET /armada/halt.                                                             |
+| `src/validators/funds.ts`                   | Zod validation of POST /deposit/build-tx, GET /armada/margin and the profiles list (T5).        |
 | `src/market-stream/market-stream.ts`        | `ImperialMarketStream`: /ws/market ticker subscriber with keepalive and reconnect.              |
 | `src/market-stream/market-stream-frames.ts` | Zod validation of stream frames, written from the spec's prose (no schema exists).              |
 | `scripts/generate-imperial-types.ts`        | `gen:imperial` (download and regenerate) and `gen:imperial:offline` (regenerate from snapshot). |

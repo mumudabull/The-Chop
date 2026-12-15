@@ -79,16 +79,18 @@ Railway setup: create a project, **Deploy from GitHub repo**, pick `mumudabull/t
 leave Root Directory empty (the build needs the whole workspace), set the branch to `main`, set Healthcheck Path to
 `/health`, and under Networking generate a public domain. Then add these service variables:
 
-| Name                       | Value                                                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RAILWAY_DOCKERFILE_PATH`  | `apps/chop-api/Dockerfile`                                                                                                                        |
-| `CHOP_API_ALLOWED_ORIGINS` | The web app's production origin, for example `https://the-chop.vercel.app`; later also `https://thechop.fun` (comma-separated, no trailing slash) |
-| `CHOP_API_LOG_LEVEL`       | `info`                                                                                                                                            |
+| Name                       | Value                                                                                                                                                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `RAILWAY_DOCKERFILE_PATH`  | `apps/chop-api/Dockerfile`                                                                                                                                                                                                                                         |
+| `CHOP_API_ALLOWED_ORIGINS` | The web app's production origin, for example `https://the-chop.vercel.app`; later also `https://thechop.fun` (comma-separated, no trailing slash)                                                                                                                  |
+| `CHOP_API_LOG_LEVEL`       | `info`                                                                                                                                                                                                                                                             |
+| `CHOP_API_SOLANA_RPC_URL`  | Deposit and withdraw (T5): an https Solana mainnet RPC endpoint from a provider (Helius, Triton, QuickNode). Optional; the default is the public endpoint, which is rate-limited. A provider URL usually contains an API key, so it is a secret: set it only here. |
 
 The image already sets `NODE_ENV=production`, `CHOP_API_HOST=0.0.0.0` and `CHOP_API_TRUST_PROXY=true` (Railway,
 Render and Fly all sit behind a proxy, and the per-visitor rate limit needs the real visitor address). Every other
-variable in `apps/chop-api/.env.example` has a safe default. chop-api has no secrets today; if a later task adds one,
-it goes into the host's variables, never into the repository. Optionally set Watch Paths to `apps/chop-api/**`,
+variable in `apps/chop-api/.env.example` has a safe default. The only value that can be a secret is a provider's
+`CHOP_API_SOLANA_RPC_URL`; it, and anything a later task adds, goes into the host's variables, never into the
+repository. chop-api never logs or returns the RPC URL. Optionally set Watch Paths to `apps/chop-api/**`,
 `packages/imperial-client/**` and `pnpm-lock.yaml` so web-only merges do not redeploy the API.
 
 Startup fails with a clear message if `CHOP_API_ALLOWED_ORIGINS` is missing or not https in production, so a bad

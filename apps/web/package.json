@@ -15,6 +15,7 @@
     "audit:shell": "node scripts/audit-app-shell.mjs",
     "audit:markets": "node scripts/audit-market-list.mjs",
     "e2e:sign-in": "node scripts/e2e-wallet-sign-in.mjs",
+    "e2e:funds": "node scripts/e2e-funds.mjs",
     "e2e:chop-index": "node scripts/e2e-chop-index.mjs"
   },
   "dependencies": {

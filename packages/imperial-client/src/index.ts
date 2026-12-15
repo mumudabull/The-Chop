@@ -55,6 +55,19 @@ export {
   type ArmadaMarketListing,
   type ArmadaMarketListingParseResult,
 } from "./validators/armada-market-listing.js";
+export {
+  MAXIMUM_TRANSACTION_BASE64_LENGTH,
+  armadaMarginWithdrawalSchema,
+  buildDepositTxResponseSchema,
+  profileSummarySchema,
+  profilesResponseSchema,
+  type ArmadaMarginWithdrawalView,
+  type ProfileSummary,
+  type ValidatedArmadaMarginWithdrawal,
+  type ValidatedBuildDepositTx,
+  type ValidatedProfileSummary,
+  type ValidatedProfilesResponse,
+} from "./validators/funds.js";
 export { haltStatusSchema, type ValidatedHaltStatus } from "./validators/halt-status.js";
 export {
   mobileBalancesResponseSchema,

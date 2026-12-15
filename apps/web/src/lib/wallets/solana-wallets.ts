@@ -1,10 +1,16 @@
 // File: apps/web/src/lib/wallets/solana-wallets.ts
 // Purpose: finds Solana wallets through the Wallet Standard (Phantom, Solflare, Backpack and any other wallet that
-// registers itself) and wraps the three things sign-in needs: connect to get an account, sign a plain-text message,
-// and disconnect. The Chop only ever asks a wallet to sign a message; it never sees, requests or stores a private
-// key or seed phrase (plan section 9). Wallet features arrive untyped at runtime, so each one is checked before use.
+// registers itself) and wraps what sign-in and funding need: connect to get an account, sign a plain-text message,
+// sign a deposit or withdraw transaction (T5), and disconnect. The wallet signs; The Chop never sees, requests or
+// stores a private key or seed phrase (plan section 9). Wallet features arrive untyped at runtime, so each one is
+// checked before use.
 
-import { SolanaSignMessage, type SolanaSignMessageFeature } from "@solana/wallet-standard-features";
+import {
+  SolanaSignMessage,
+  SolanaSignTransaction,
+  type SolanaSignMessageFeature,
+  type SolanaSignTransactionFeature,
+} from "@solana/wallet-standard-features";
 import { getWallets } from "@wallet-standard/app";
 import type { Wallet, WalletAccount } from "@wallet-standard/base";
 import {
@@ -62,6 +68,17 @@ function readSignMessageFeature(
   const feature: unknown = wallet.features[SolanaSignMessage];
   return isRecord(feature) && typeof feature["signMessage"] === "function"
     ? (feature as SolanaSignMessageFeature[typeof SolanaSignMessage])
+    : null;
+}
+
+function readSignTransactionFeature(
+  wallet: Wallet,
+): SolanaSignTransactionFeature[typeof SolanaSignTransaction] | null {
+  const feature: unknown = wallet.features[SolanaSignTransaction];
+  return isRecord(feature) &&
+    typeof feature["signTransaction"] === "function" &&
+    Array.isArray(feature["supportedTransactionVersions"])
+    ? (feature as SolanaSignTransactionFeature[typeof SolanaSignTransaction])
     : null;
 }
 
@@ -177,6 +194,58 @@ export async function signTextWithWallet(
       return { ok: false, failure: { kind: "message_altered" } };
     }
     return { ok: true, value: bs58.encode(output.signature) };
+  } catch (error: unknown) {
+    return {
+      ok: false,
+      failure: { kind: "declined", walletMessage: readWalletErrorMessage(error) },
+    };
+  }
+}
+
+/** Why a wallet could not sign a deposit or withdraw transaction. */
+export type TransactionSignFailure =
+  | { readonly kind: "declined"; readonly walletMessage: string | null }
+  | { readonly kind: "cannot_sign_transactions" }
+  | { readonly kind: "transaction_altered" };
+
+export type TransactionSignResult =
+  | { readonly ok: true; readonly signedTransaction: Uint8Array }
+  | { readonly ok: false; readonly failure: TransactionSignFailure };
+
+/**
+ * Has the wallet sign a serialized transaction (deposit or withdraw) without sending it; chop-api submits it. The
+ * transaction must come back carrying the same message: Imperial has already signed it as fee sponsor, so a wallet
+ * that adds instructions (for example a priority fee) would break that signature. `isSameMessage` makes that check
+ * (see lib/funds/transaction-bytes.ts); chop-api verifies every signature again before submitting.
+ */
+export async function signTransactionWithWallet(
+  signInWallet: SignInWallet,
+  account: WalletAccount,
+  transaction: Uint8Array,
+  transactionVersion: "legacy" | 0,
+  isSameMessage: (prepared: Uint8Array, signed: Uint8Array) => boolean,
+): Promise<TransactionSignResult> {
+  const signFeature = readSignTransactionFeature(signInWallet.wallet);
+  if (
+    signFeature === null ||
+    !account.features.includes(SolanaSignTransaction) ||
+    !signFeature.supportedTransactionVersions.includes(transactionVersion)
+  ) {
+    return { ok: false, failure: { kind: "cannot_sign_transactions" } };
+  }
+  try {
+    const [output] = await signFeature.signTransaction({
+      account,
+      transaction,
+      chain: SOLANA_MAINNET_CHAIN,
+    });
+    if (output === undefined) {
+      return { ok: false, failure: { kind: "declined", walletMessage: null } };
+    }
+    if (!isSameMessage(transaction, output.signedTransaction)) {
+      return { ok: false, failure: { kind: "transaction_altered" } };
+    }
+    return { ok: true, signedTransaction: output.signedTransaction };
   } catch (error: unknown) {
     return {
       ok: false,

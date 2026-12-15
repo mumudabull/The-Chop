@@ -2,7 +2,8 @@
 
 // File: apps/web/src/components/shell/top-nav.tsx
 // Purpose: sticky top bar for every page (passdown 2.2). From 1024px wide: wordmark, the five primary
-// destinations (Board, Trade, Portfolio, Rewards, Transparency), the DataChip and the account slot. Below
+// destinations (Board, Trade, Portfolio, Rewards, Transparency), the DataChip, the selected profile's balance with
+// Deposit and Withdraw (T5, signed in only) and the account slot. Below
 // 1024px: wordmark, DataChip and a menu button; the destinations move to the BottomTabBar and the menu
 // sheet. The current destination carries aria-current="page" and an accent underline. Snibbu's avatar sits
 // before the wordmark as the brand mark.
@@ -14,6 +15,7 @@ import { SHELL_COPY } from "@/lib/interface-copy";
 import { isDestinationActive, PRIMARY_NAVIGATION } from "@/lib/navigation";
 import { SnibbuAvatar } from "@/components/art/snibbu-art";
 import { AccountControl } from "@/components/auth/account-control";
+import { HeaderFunds } from "@/components/funds/header-funds";
 import { DataChip } from "./data-chip";
 import { PhoneMenu } from "./phone-menu";
 
@@ -57,6 +59,7 @@ export function TopNav() {
 
         <div className="ml-auto flex items-center gap-2">
           <DataChip variant="bar" />
+          <HeaderFunds placement="top-bar" className="hidden lg:flex" />
           <AccountControl placement="top-bar" className="hidden lg:flex" />
           <PhoneMenu className="lg:hidden" />
         </div>
