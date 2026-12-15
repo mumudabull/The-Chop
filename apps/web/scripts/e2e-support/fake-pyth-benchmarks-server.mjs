@@ -1,7 +1,7 @@
 // File: apps/web/scripts/e2e-support/fake-pyth-benchmarks-server.mjs
-// Purpose: a local stand-in for Pyth Benchmarks' TradingView history endpoint, used only by
-// scripts/e2e-chop-index.mjs so the CHOP Index browser test needs no network. It answers
-// GET /v1/shims/tradingview/history with deterministic daily candles in Pyth's exact response shape,
+// Purpose: a local stand-in for the Pyth Pro History API, used only by scripts/e2e-chop-index.mjs so the
+// CHOP Index browser test needs no network. It answers GET /v1/fixed_rate@200ms/history (resolution D,
+// bearer key required) with deterministic daily candles in Pyth's TradingView response shape,
 // shaped so the seven markets land in different grades and regimes (a range, a climb, a fall, a shock
 // day). Equities skip weekends like the real feed. POST /__failing-symbols with a JSON array of Pyth
 // symbols makes those symbols answer 503, to test partial and full outages. Never shipped with the app.
@@ -112,8 +112,14 @@ function sendJson(response, statusCode, body) {
   response.end(JSON.stringify(body));
 }
 
-/** Starts the fake on 127.0.0.1:`port`. Returns its origin, a request counter and a close function. */
-export async function startFakePythBenchmarks(port) {
+/** Channel path the fake serves; the browser test points CHOP_CANDLES_BASE_URL at origin + this. */
+export const FAKE_PYTH_CHANNEL_PATH = "/v1/fixed_rate@200ms";
+
+/**
+ * Starts the fake on 127.0.0.1:`port`. Every history request must carry `Bearer ${expectedApiKey}`, like
+ * the real API since 2026-07-24. Returns its origin, a request counter and a close function.
+ */
+export async function startFakePythBenchmarks(port, expectedApiKey) {
   let failingSymbols = new Set();
   let historyRequestCount = 0;
   const server = http.createServer((request, response) => {
@@ -129,18 +135,22 @@ export async function startFakePythBenchmarks(port) {
       });
       return;
     }
-    if (request.method !== "GET" || requestUrl.pathname !== "/v1/shims/tradingview/history") {
+    if (request.method !== "GET" || requestUrl.pathname !== `${FAKE_PYTH_CHANNEL_PATH}/history`) {
       sendJson(response, 404, { s: "error", errmsg: "not found" });
       return;
     }
     historyRequestCount += 1;
+    if (request.headers["authorization"] !== `Bearer ${expectedApiKey}`) {
+      sendJson(response, 401, { s: "error", errmsg: "missing or invalid API key" });
+      return;
+    }
     const pythSymbol = requestUrl.searchParams.get("symbol") ?? "";
     if (failingSymbols.has(pythSymbol)) {
       sendJson(response, 503, { s: "error", errmsg: "unavailable" });
       return;
     }
-    if (requestUrl.searchParams.get("resolution") !== "1D") {
-      sendJson(response, 400, { s: "error", errmsg: "only 1D is served here" });
+    if (requestUrl.searchParams.get("resolution") !== "D") {
+      sendJson(response, 400, { s: "error", errmsg: "only D is served here" });
       return;
     }
     const candles = buildCandles(

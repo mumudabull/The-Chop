@@ -39,13 +39,21 @@ the first deploy.
 
 Environment variables for the web project (Settings, Environment Variables, all environments):
 
-| Name                           | Value | Why                                                                                       |
-| ------------------------------ | ----- | ----------------------------------------------------------------------------------------- |
-| `ENABLE_EXPERIMENTAL_COREPACK` | `1`   | Makes Vercel use the exact pnpm pinned in the root `packageManager` field (pnpm 10.33.4). |
-| `NEXT_TELEMETRY_DISABLED`      | `1`   | Same as CI.                                                                               |
-| `CHOP_WEB_BASE_PATH`           | unset | Empty serves the app at the domain root, which is what `thechop.fun` needs.               |
+| Name                           | Value  | Why                                                                                                                                         |
+| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1`    | Makes Vercel use the exact pnpm pinned in the root `packageManager` field (pnpm 10.33.4).                                                   |
+| `NEXT_TELEMETRY_DISABLED`      | `1`    | Same as CI.                                                                                                                                 |
+| `CHOP_WEB_BASE_PATH`           | unset  | Empty serves the app at the domain root, which is what `thechop.fun` needs.                                                                 |
+| `CHOP_CANDLES_API_KEY`         | secret | Pyth Pro API key for the CHOP Index daily candles. Mark it Sensitive. Without it the Board shows "CHOP grades are not available right now". |
 
-No secret belongs in the web project. Anything prefixed `NEXT_PUBLIC_` is shipped to every browser.
+The only secret in the web project is `CHOP_CANDLES_API_KEY`. It is read by server code only (the Board renders on
+the server and revalidates every 15 minutes), so it never reaches a browser. Never give it a `NEXT_PUBLIC_` prefix:
+anything with that prefix is shipped to every browser.
+
+To get the key, sign up for a free Pyth Terminal account at https://app.pyth.com and use "View your API key"
+(https://docs.pyth.network/price-feeds/pro/acquire-api-key). Pyth retired the free Benchmarks TradingView endpoint
+on 2026-08-26; the Pyth Pro History API that replaced it needs this key. After adding or changing the variable,
+redeploy production so the Board is rendered again with it. `CHOP_CANDLES_BASE_URL` is for tests only and stays unset.
 
 With this setup every merge to `main` redeploys the production deployment, whose stable address is the project's
 `*.vercel.app` domain. Every pull request also gets its own preview URL, posted on the pull request by the Vercel
