@@ -76,7 +76,9 @@ export function TopNav() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <PointsPill />
+          {/* The pill needs about 260px; below 1440px the signed-in bar would overflow, so it shows from 2xl
+              only and Rewards in the row stays the way to the points. */}
+          <PointsPill className="hidden 2xl:inline-flex" />
           <DataChip variant="bar" />
           <AccountControl placement="top-bar" className="flex" connectButtonVariant="contrast" />
         </div>

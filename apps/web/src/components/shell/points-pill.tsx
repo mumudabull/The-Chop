@@ -3,7 +3,8 @@
 // File: apps/web/src/components/shell/points-pill.tsx
 // Purpose: the desktop gold top bar's points pill (gold desktop pass of 2026-12-15), modelled on the Rewards entry
 // in Imperial's own header. Signed in, it shows the wallet's Imperial Points for the active season beside Snibbu
-// Points (not live yet, so "Soon"), and links to /rewards. Signed out, or after a session ended, it renders
+// Points (not live yet, so "Soon"), and links to /rewards. The caller sets the display class (TopNav shows it from
+// 1440px only, where the signed-in bar has room for it). Signed out, or after a session ended, it renders
 // nothing: there are no points to show and the bar's Connect button is the call to action. Each figure is named
 // in text so points are never mistaken for each other or for USDC.
 
@@ -61,7 +62,7 @@ export function PointsPill({ className }: PointsPillProps) {
       aria-label={`${POINTS_PILL_COPY.linkLabel}. ${imperial.accessibleText}. ${POINTS_PILL_COPY.snibbuAccessible}.`}
       data-testid="points-pill"
       className={joinClassNames(
-        "inline-flex h-9 items-center gap-3 rounded-full border border-gold-600 bg-gold-50 px-3 text-caption text-gold-ink transition-colors duration-150 hover:bg-white",
+        "h-9 items-center gap-3 rounded-full border border-gold-600 bg-gold-50 px-3 text-caption text-gold-ink transition-colors duration-150 hover:bg-white",
         className,
       )}
     >

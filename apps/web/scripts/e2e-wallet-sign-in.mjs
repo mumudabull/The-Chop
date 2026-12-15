@@ -395,6 +395,19 @@ async function run() {
     await capture(page, screenshotDirectory, "desktop-03-account-menu");
     await page.keyboard.press("Escape");
 
+    // 1a. At 1024px the signed-in gold bar must still fit: the points pill hides below 1440px.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const signedInOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    if (signedInOverflow > 0) {
+      problems.push(`[1024 signed in] the page scrolls sideways by ${String(signedInOverflow)}px.`);
+    }
+    if (await page.getByTestId("points-pill").isVisible()) {
+      problems.push("[1024 signed in] the points pill shows, but it only fits from 1440px.");
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     // 1b. The gold desktop bar's points pill and the Rewards screen show Imperial Points read through chop-api.
     // Live mode cannot know the wallet's total, so it only checks that a whole number arrives.
     const expectedPointsText = isLive ? null : FAKE_SEASON_POINTS.toLocaleString("en-US");
