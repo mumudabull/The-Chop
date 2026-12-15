@@ -8,7 +8,7 @@
 
 import { RotateCw, Wallet } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonVariant } from "@/components/ui/button";
 import { CONNECT_COPY, SESSION_COPY } from "@/lib/interface-copy";
 import { useAccountBalances } from "@/lib/session/use-account-balances";
 import { joinClassNames } from "@/lib/class-names";
@@ -30,11 +30,17 @@ export interface AccountControlProps {
    * function here, so the connect dialog never opens stacked on top of the sheet.
    */
   readonly onBeforeAction?: () => void;
+  /**
+   * Variant of the "Connect wallet" button. The gold desktop top bar passes "contrast" so the button does not
+   * vanish into the gold; everywhere else the default gold primary is used.
+   */
+  readonly connectButtonVariant?: ButtonVariant;
 }
 
 interface AccountControlContentProps {
   readonly menuLinks?: readonly AccountMenuLink[];
   readonly onBeforeAction?: () => void;
+  readonly connectButtonVariant: ButtonVariant;
 }
 
 export function AccountControl({
@@ -42,10 +48,12 @@ export function AccountControl({
   className,
   menuLinks,
   onBeforeAction,
+  connectButtonVariant = "primary",
 }: AccountControlProps) {
   return (
     <div data-account-slot={placement} className={joinClassNames("items-center gap-2", className)}>
       <AccountControlContent
+        connectButtonVariant={connectButtonVariant}
         {...(menuLinks === undefined ? {} : { menuLinks })}
         {...(onBeforeAction === undefined ? {} : { onBeforeAction })}
       />
@@ -53,7 +61,11 @@ export function AccountControl({
   );
 }
 
-function AccountControlContent({ menuLinks, onBeforeAction }: AccountControlContentProps) {
+function AccountControlContent({
+  menuLinks,
+  onBeforeAction,
+  connectButtonVariant,
+}: AccountControlContentProps) {
   const { session, openConnect, reopenExpiredSheet, signOut } = useAuth();
   // Each opening of the menu reads balances once; null while the menu is closed.
   const [balancesRequestNumber, setBalancesRequestNumber] = useState<number | null>(null);
@@ -73,6 +85,7 @@ function AccountControlContent({ menuLinks, onBeforeAction }: AccountControlCont
     case "signed_out":
       return (
         <Button
+          variant={connectButtonVariant}
           leadingIcon={Wallet}
           onClick={() => {
             onBeforeAction?.();

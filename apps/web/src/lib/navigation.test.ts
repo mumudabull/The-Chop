@@ -1,10 +1,11 @@
 // File: apps/web/src/lib/navigation.test.ts
 // Purpose: checks the shell's destination list against passdown 2.2 (order, phone tabs, menu-only
-// Transparency), the active-destination rule used for aria-current, and market symbol normalization.
+// Transparency, Earn as coming soon), the active-destination rule used for aria-current, and market symbol normalization.
 
 import { describe, expect, it } from "vitest";
 import {
   buildTradePath,
+  COMING_SOON_DESTINATIONS,
   isDestinationActive,
   MARKETS_DESTINATION,
   normalizeMarketSymbol,
@@ -50,6 +51,14 @@ describe("primary navigation", () => {
     expect(PHONE_MENU_DESTINATIONS.map((destination) => destination.label)).toEqual([
       "Transparency",
     ]);
+  });
+
+  it("announces Earn as coming soon, with no link and outside the live destinations", () => {
+    expect(COMING_SOON_DESTINATIONS.map((destination) => destination.label)).toEqual(["Earn"]);
+    for (const destination of COMING_SOON_DESTINATIONS) {
+      expect(destination).not.toHaveProperty("href");
+      expect(PRIMARY_NAVIGATION.map((live) => live.label)).not.toContain(destination.label);
+    }
   });
 
   it("keeps the Markets tab out of the desktop navigation and never marks it current", () => {
