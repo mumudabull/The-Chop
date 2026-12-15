@@ -1,14 +1,13 @@
 // File: apps/web/src/app/trade/[symbol]/page.tsx
-// Purpose: /trade/[symbol] route. The trade terminal (chart, order ticket, positions) is built in T6, T7 and
-// T10; until then this is a placeholder that names the market and carries the leverage risk line required
-// on trade screens, under the MarketChip strip (U2). Symbols are checked for shape here (chop-api's pattern) and
-// upper-cased; the strip tells the visitor when Imperial does not list the symbol once the market list has loaded.
+// Purpose: /trade/[symbol] route. Renders the trade terminal: the order ticket (T6) with the market's header figures;
+// the MarketChip strip (U2) sits above it; the chart (T10) and positions tables (T7) are honest placeholders until those tasks land. Symbols are checked for
+// shape here (chop-api's pattern) and upper-cased; whether the market is listed is read from chop-api by the
+// terminal, which shows "not listed on Imperial" for an unknown symbol. The leverage risk line is on the screen.
 
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { MarketStrip } from "@/components/markets/market-strip";
-import { RoutePlaceholder } from "@/components/page-frame";
-import { RiskLine } from "@/components/ui/compliance-lines";
+import { TradeTerminal } from "@/components/trade/trade-terminal";
 import { PLACEHOLDER_COPY } from "@/lib/interface-copy";
 import { buildTradePath, normalizeMarketSymbol } from "@/lib/navigation";
 
@@ -47,9 +46,7 @@ export default async function TradePage({ params }: TradePageProps) {
   return (
     <>
       <MarketStrip currentSymbol={symbol} />
-      <RoutePlaceholder title={symbol} description={PLACEHOLDER_COPY.tradeDescription(symbol)}>
-        <RiskLine />
-      </RoutePlaceholder>
+      <TradeTerminal key={symbol} symbol={symbol} />
     </>
   );
 }

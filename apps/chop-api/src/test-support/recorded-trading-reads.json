@@ -1,0 +1,152 @@
+{
+  "//": "File: apps/chop-api/src/test-support/recorded-trading-reads.json. Purpose: real Imperial answers recorded 2026-12-13 for a throwaway, never-funded wallet address (copied from packages/imperial-client/src/test-support): GET /armada/quote (BTC, long, 100 USD), /armada/liquidation-preview (BTC, long, 100 USD on 10 USDC), /armada/open-availability, /passthrough/users/{wallet}/profiles, and the empty /positions, /orders and /order-history. Used by the trading route tests. armadaMargin: GET /api/v1/armada/margin (cross-margin account, profile 0) for a wallet with no Imperial account, recorded live 2026-12-13.",
+  "quote": {
+    "quoteId": "1aac5af3-08e0-4190-8df3-0a538db4a521",
+    "hedgeVenue": "armada",
+    "quote": {
+      "hedgeVenue": "armada",
+      "market": "BTC",
+      "mark": 47881.4,
+      "hedgeCostBps": 0.8980522708182372,
+      "chargedHedgeCostBps": 0.8980522708182372,
+      "feeBps": 1.0,
+      "allInBps": 1.8980522708182372,
+      "quotePrice": 47890.48814,
+      "notionalUsd": 100.0,
+      "hedgeBaseSize": 0.002088493653067788,
+      "hedgeWorstPrice": 47885.7,
+      "levelsConsumed": 1,
+      "widenMult1e3": 1000,
+      "bookAgeMs": 41
+    },
+    "expiresAtMs": 1797176460245,
+    "servedAtMs": 1797176440245
+  },
+  "liquidationPreview": {
+    "available": true,
+    "projectedLiquidationPrice": 43196.952051363,
+    "entryPrice": 47885.7,
+    "seat": "isolated",
+    "closesOpposite": false,
+    "opensSizeUsd": 100.0,
+    "positionSide": "long"
+  },
+  "openAvailability": {
+    "available": true
+  },
+  "profiles": {
+    "profiles": [
+      {
+        "profileIndex": 0,
+        "profilePda": "5p6AiFQM33vTmbQKmmCztRjvkQWiSpYxGcoRtuHWPopL",
+        "excludedVenues": [],
+        "marginMode": "isolated",
+        "positionMode": "one_way"
+      },
+      {
+        "profileIndex": 1,
+        "profilePda": "7Gbq4MYVRJvSHCkCGdouFUyNB75cq7WBZuRbqBrvP2ct",
+        "excludedVenues": [],
+        "marginMode": "isolated",
+        "positionMode": "one_way"
+      },
+      {
+        "profileIndex": 2,
+        "profilePda": "E5fSnngshiF4oAEBgZ692kaRKUFDkUt1n4mSQ2iU27B",
+        "excludedVenues": [],
+        "marginMode": "isolated",
+        "positionMode": "one_way"
+      },
+      {
+        "profileIndex": 3,
+        "profilePda": "6UFrJcLjeSn3hQDokS8ntSZJjdK7AQjFzC72AfNVwQgj",
+        "excludedVenues": [],
+        "marginMode": "isolated",
+        "positionMode": "one_way"
+      },
+      {
+        "profileIndex": 4,
+        "profilePda": "8hvyiXKKVDhXnvAdzyazDv7GTpkSb8HzojRVP6CZ7w8p",
+        "excludedVenues": [],
+        "marginMode": "isolated",
+        "positionMode": "one_way"
+      },
+      {
+        "profileIndex": 5,
+        "profilePda": "7hYEa3iXSa1KaVCHDtfuvLPwnZGmCybfgma9GWVD7aQf",
+        "excludedVenues": [],
+        "marginMode": "isolated",
+        "positionMode": "one_way"
+      }
+    ],
+    "betaVenues": ["armada"],
+    "armadaParticipant": false
+  },
+  "positions": {
+    "dataList": [],
+    "count": 0,
+    "totalCount": 0,
+    "lifetimeCollateralUsd": "0.00",
+    "lifetimePnlUsd": "0.00",
+    "lifetimeNetPnlUsd": "0.00",
+    "lifetimeFeesUsd": "0.00",
+    "lifetimeFeeBreakdown": {
+      "platformFee": "0.00",
+      "swapFee": "0.00",
+      "slippage": "0.00",
+      "jupiterFee": "0.00",
+      "interest": "0.00",
+      "proOrderFee": "0.00"
+    }
+  },
+  "orders": {
+    "jupiterOrders": [],
+    "passthroughOrders": [],
+    "totalCount": 0
+  },
+  "orderHistory": {
+    "orders": [],
+    "totalCount": 0
+  },
+  "armadaMargin": {
+    "primeBound": false,
+    "collateralUsd": 0.0,
+    "debtUsd": 0.0,
+    "initialMarginUsd": 0.0,
+    "entryInitialMarginUsd": 0.0,
+    "effectiveCollateralUsd": 0.0,
+    "maintenanceMarginUsd": 0.0,
+    "maintenanceMarginBps": null,
+    "liquidationPending": false,
+    "liquidationThresholdMinUsd": 0.0,
+    "liquidationThresholdMaxUsd": 0.0,
+    "openPositions": 0,
+    "retainsCollateral": false,
+    "freeCollateralUsd": 0.0,
+    "withdrawableNowUsd": 0.0,
+    "withdrawableTotalUsd": 0.0,
+    "restingReserveUsd": 0.0,
+    "heldProfitUsd": null,
+    "profitAvailableAt": null,
+    "profitFullyAvailableAt": null,
+    "depositBasisUsd": null,
+    "profitCapRoomUsd": null,
+    "profitCapLimited": null,
+    "arrivingEtaSecs": null,
+    "drawableUsd": 0.0,
+    "spendableForOpensUsd": 0.0,
+    "lienUsd": 0.0,
+    "lienPricedAt": null,
+    "lienClearableAt": null,
+    "crossLegs": [],
+    "freeForOpensUsd": 0.0,
+    "freeForOpensBasis": "cashOnly",
+    "withdrawalBufferUsd": 0.0,
+    "crossRules": {
+      "lossAware": false,
+      "restingHold": false,
+      "leverageBinding": true,
+      "wholeCash": false
+    }
+  }
+}

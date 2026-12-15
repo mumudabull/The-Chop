@@ -34,6 +34,12 @@
   --color-regime-bobo: #a0524d;
   --color-regime-dodo: #57606a;
 
+  /* Direction and outcome colours for the trade screen (degen ticket): gain is Long, profit and the
+     doubling price; loss is Short, a losing PnL and liquidation. Both pass AA as text on surface and
+     canvas and as a fill under white text. Never the only signal: every use carries a word or a sign. */
+  --color-gain: #2f6b4f;
+  --color-loss: #a33a32;
+
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
   /*

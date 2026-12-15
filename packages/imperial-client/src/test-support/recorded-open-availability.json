@@ -1,0 +1,7 @@
+{
+  "//": "File: packages/imperial-client/src/test-support/recorded-open-availability.json. Purpose: a real GET /api/v1/armada/open-availability answer (BTC, long, 100 USD at 10x) recorded 2026-12-13. Used by validator and chop-api tests.",
+  "status": 200,
+  "body": {
+    "available": true
+  }
+}

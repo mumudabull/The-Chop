@@ -16,6 +16,7 @@
     "audit:markets": "node scripts/audit-market-list.mjs",
     "e2e:sign-in": "node scripts/e2e-wallet-sign-in.mjs",
     "e2e:funds": "node scripts/e2e-funds.mjs",
+    "e2e:order-ticket": "node scripts/e2e-order-ticket.mjs",
     "e2e:chop-index": "node scripts/e2e-chop-index.mjs"
   },
   "dependencies": {

@@ -1,0 +1,26 @@
+{
+  "//": "File: packages/imperial-client/src/test-support/recorded-armada-quote.json. Purpose: a real GET /api/v1/armada/quote answer (BTC, long, 100 USD notional) recorded 2026-12-13 for a throwaway, never-funded wallet address generated for the recording. Used by validator and chop-api tests.",
+  "status": 200,
+  "body": {
+    "quoteId": "1aac5af3-08e0-4190-8df3-0a538db4a521",
+    "hedgeVenue": "armada",
+    "quote": {
+      "hedgeVenue": "armada",
+      "market": "BTC",
+      "mark": 47881.4,
+      "hedgeCostBps": 0.8980522708182372,
+      "chargedHedgeCostBps": 0.8980522708182372,
+      "feeBps": 1.0,
+      "allInBps": 1.8980522708182372,
+      "quotePrice": 47890.48814,
+      "notionalUsd": 100.0,
+      "hedgeBaseSize": 0.002088493653067788,
+      "hedgeWorstPrice": 47885.7,
+      "levelsConsumed": 1,
+      "widenMult1e3": 1000,
+      "bookAgeMs": 41
+    },
+    "expiresAtMs": 1797176460245,
+    "servedAtMs": 1797176440245
+  }
+}

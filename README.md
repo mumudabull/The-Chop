@@ -68,6 +68,27 @@ curl http://127.0.0.1:8787/health
   It needs a Playwright Chromium (`pnpm --filter @the-chop/web exec playwright install chromium`, or set
   `CHOP_CHROMIUM_EXECUTABLE_PATH`). Add `--screenshots <dir>` to save full-page captures. CI runs it as its own job.
 
+## Degen ticket (D1 and D3)
+
+The owner's direction from December 2026 is that The Chop is a degen version of Imperial. On the order ticket that
+means:
+
+- Leverage opens at the market's own maximum until the trader picks one (`resolveDraftLeverage` in
+  `apps/web/src/lib/trading/order-ticket-state.ts`), with three tier buttons derived from that maximum
+  (`leverageTiers` in `order-ticket-math.ts`).
+- Direction is two coloured buttons, and `OutcomeBlock` shows the doubling price (before fees and funding) and
+  Imperial's projected liquidation price while the order is edited. The gain and loss colours are the `gain` and
+  `loss` tokens in `globals.css`; they always sit next to a word or a sign.
+- One tap is a switch on the ticket, off by default and off again after a reload. When on, one press sends a market
+  open: it opens Review, waits for Imperial's preflight to pass and presses Confirm itself, so the double-fill guards
+  are unchanged. A refused or unavailable preflight, or moved prices, leave the Review on screen. Limit, TP, SL and
+  close orders always go through Review.
+- `CHOP_API_DEFAULT_LEVERAGE_CAP` now defaults to 1000, which means no cap. Setting a lower value brings back the
+  cap tick and the "Proceed above my cap" step.
+
+Two copy rules from the passdown are knowingly set aside here and marked `[Degen]` in `order-ticket-copy.ts`: the
+tier names are playful and the doubling line states what a favourable move would pay.
+
 ## Wallet sign-in (T4)
 
 - The browser finds Solana wallets through the Wallet Standard (`apps/web/src/lib/wallets/solana-wallets.ts`), shows

@@ -17,6 +17,8 @@ export const COLOR_TOKEN_VALUES = {
   "regime-mumu": "#4d7c5a",
   "regime-bobo": "#a0524d",
   "regime-dodo": "#57606a",
+  gain: "#2f6b4f",
+  loss: "#a33a32",
 } as const;
 
 export type ColorTokenName = keyof typeof COLOR_TOKEN_VALUES;
@@ -139,6 +141,48 @@ export const PASSDOWN_CONTRAST_PAIRS: readonly ContrastPair[] = [
     publishedRatio: 3.82,
     requirement: "aa-large-or-ui",
     usage: "Large text and icons only",
+  },
+  {
+    foreground: "gain",
+    background: "surface",
+    publishedRatio: 6.29,
+    requirement: "aa-text",
+    usage: "Long, profit and doubling price text on cards",
+  },
+  {
+    foreground: "gain",
+    background: "canvas",
+    publishedRatio: 6.03,
+    requirement: "aa-text",
+    usage: "Profit text on the page",
+  },
+  {
+    foreground: "white",
+    background: "gain",
+    publishedRatio: 6.29,
+    requirement: "aa-text",
+    usage: "Label on a selected Long button",
+  },
+  {
+    foreground: "loss",
+    background: "surface",
+    publishedRatio: 6.54,
+    requirement: "aa-text",
+    usage: "Short, losing PnL and liquidation text on cards",
+  },
+  {
+    foreground: "loss",
+    background: "canvas",
+    publishedRatio: 6.27,
+    requirement: "aa-text",
+    usage: "Losing PnL text on the page",
+  },
+  {
+    foreground: "white",
+    background: "loss",
+    publishedRatio: 6.54,
+    requirement: "aa-text",
+    usage: "Label on a selected Short button",
   },
 ];
 

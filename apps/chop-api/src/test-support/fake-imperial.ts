@@ -1,9 +1,10 @@
 // File: apps/chop-api/src/test-support/fake-imperial.ts
 // Purpose: test double for Imperial used by chop-api's tests and the offline load test. It answers REST calls from
-// recorded real responses (market list, halt status, balances, margin, profiles, build-tx refusals), answers the
-// sign-in endpoints with scripted answers, records every request (with its Authorization header and body) so tests
-// can check what chop-api sends upstream, and exposes a scripted /ws/market socket that replays recorded stream
-// frames. Test-only; the build excludes test-support.
+// recorded real responses (market list, halt status, balances, margin, profiles, build-tx refusals, and the order
+// ticket's quote, liquidation preview, availability and account reads), answers the sign-in, builder summary,
+// preflight and order endpoints with scripted answers, records every request (with its Authorization header and body)
+// so tests can check what chop-api sends upstream, and exposes a scripted /ws/market socket that replays recorded
+// stream frames. Test-only; the build excludes test-support.
 
 import type {
   FetchImplementation,
@@ -15,6 +16,7 @@ import recordedFunds from "./recorded-funds-responses.json" with { type: "json" 
 import recordedHalts from "./recorded-halt-status.json" with { type: "json" };
 import recordedMarkets from "./recorded-armada-markets.json" with { type: "json" };
 import recordedFrames from "./recorded-market-stream-frames.json" with { type: "json" };
+import recordedTradingReads from "./recorded-trading-reads.json" with { type: "json" };
 
 /** Recording time of the fixtures; tests pin their clock near it so ages are realistic. */
 export const FIXTURE_CLOCK_START = Date.parse("2026-12-13T13:24:28.000Z");
@@ -103,13 +105,39 @@ export class FakeImperial {
   balancesAnswer: UpstreamAnswer = () => jsonResponse(200, recordedBalances.body);
   // Deposit and withdraw (T5). Recorded answers by default; build-tx has no default because each test builds its
   // own signed transaction (test-support/test-transaction.ts).
-  marginAnswer: UpstreamAnswer = () => jsonResponse(200, recordedFunds.margin.body);
-  profilesAnswer: UpstreamAnswer = () => jsonResponse(200, recordedFunds.profiles.body);
+  /**
+   * A funds test's scripted answer for GET /armada/margin, or null. When set it takes precedence over
+   * `armadaMarginAnswer`, the order ticket tests' answer for the same endpoint.
+   */
+  marginAnswer: UpstreamAnswer | null = null;
   buildTransferAnswer: UpstreamAnswer = () =>
     jsonResponse(
       recordedFunds.depositExceedsBalance.status,
       recordedFunds.depositExceedsBalance.body,
     );
+  quoteAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.quote);
+  liquidationPreviewAnswer: UpstreamAnswer = () =>
+    jsonResponse(200, recordedTradingReads.liquidationPreview);
+  openAvailabilityAnswer: UpstreamAnswer = () =>
+    jsonResponse(200, recordedTradingReads.openAvailability);
+  profilesAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.profiles);
+  positionsAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.positions);
+  armadaMarginAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.armadaMargin);
+  liveOrdersAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.orders);
+  orderHistoryAnswer: UpstreamAnswer = () => jsonResponse(200, recordedTradingReads.orderHistory);
+  /** Imperial answers an unknown code with 404 {"error":"Unknown builder code"} (seen live 2026-12-13). */
+  builderSummaryAnswer: UpstreamAnswer = () => jsonResponse(404, { error: "Unknown builder code" });
+  preflightAnswer: UpstreamAnswer = () => jsonResponse(200, { ok: true });
+  /** An accepted market order, shaped as the spec's MobileOrderResponse. */
+  orderAnswer: UpstreamAnswer = () =>
+    jsonResponse(200, {
+      success: true,
+      makerOnly: false,
+      postOnlyRejected: false,
+      wouldCross: false,
+      signature: "4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZAMdL4VZHirAn",
+      orderPda: null,
+    });
 
   constructor(private readonly now: () => number = Date.now) {}
 
@@ -137,10 +165,28 @@ export class FakeImperial {
         return this.revokeAnswer(request);
       case "/api/v1/mobile/balances":
         return this.balancesAnswer(request);
-      case "/api/v1/armada/margin":
-        return this.marginAnswer(request);
       case "/api/v1/deposit/build-tx":
         return this.buildTransferAnswer(request);
+      case "/api/v1/armada/quote":
+        return this.quoteAnswer(request);
+      case "/api/v1/armada/liquidation-preview":
+        return this.liquidationPreviewAnswer(request);
+      case "/api/v1/armada/open-availability":
+        return this.openAvailabilityAnswer(request);
+      case "/api/v1/positions":
+        return this.positionsAnswer(request);
+      case "/api/v1/armada/margin":
+        return (this.marginAnswer ?? this.armadaMarginAnswer)(request);
+      case "/api/v1/orders":
+        return this.liveOrdersAnswer(request);
+      case "/api/v1/order-history":
+        return this.orderHistoryAnswer(request);
+      case "/api/v1/mobile/builder/summary":
+        return this.builderSummaryAnswer(request);
+      case "/api/v1/mobile/orders/preflight":
+        return this.preflightAnswer(request);
+      case "/api/v1/mobile/orders":
+        return this.orderAnswer(request);
       default:
         if (/^\/api\/v1\/passthrough\/users\/[^/]+\/profiles$/.test(input.pathname)) {
           return this.profilesAnswer(request);

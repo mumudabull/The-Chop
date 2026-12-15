@@ -70,6 +70,9 @@ describe("funds routes", () => {
 
   beforeEach(async () => {
     imperial = new FakeImperial();
+    // The fake's defaults are the order ticket's recorded reads; the funds tests use the funds recordings.
+    imperial.marginAnswer = () => jsonResponse(200, recordedFunds.margin.body);
+    imperial.profilesAnswer = () => jsonResponse(200, recordedFunds.profiles.body);
     rpc = new FakeSolanaRpc();
     wallet = createTestWallet();
     sponsor = createTestWallet();
