@@ -4,20 +4,24 @@
 // generated or redrawn. Art appears on explanatory and placeholder
 // screens only. Passdown 2.3 keeps mascot illustrations off the order ticket, positions table and chart,
 // so no component here is used on a trading screen. Images are framed by a hairline card border so the
-// light page palette stays in charge, and next/image serves sized, lazily loaded copies.
+// light page palette stays in charge, and next/image serves sized, lazily loaded copies. The regime
+// portraits and the Snip Snap cutout are the round crops the gold phone design brief (2026-12-15) maps
+// from gallery #026, #025, #022, #063 and #013; the phone shell's RegimePortrait badge also reads them.
 
 import Image, { type StaticImageData } from "next/image";
 import { joinClassNames } from "@/lib/class-names";
 import type { RegimeLabel } from "@/lib/regimes";
-import boboToastImage from "@/assets/art/bobo-toast.webp";
 import castBullsRunBearsSleepImage from "@/assets/art/cast-bulls-run-bears-sleep.webp";
-import dodoSuitImage from "@/assets/art/dodo-suit.webp";
-import mumuSuitImage from "@/assets/art/mumu-suit.webp";
+import castSnipSnapImage from "@/assets/art/cast-snip-snap.webp";
+import regimeBoboImage from "@/assets/art/regime-bobo.webp";
+import regimeDodoImage from "@/assets/art/regime-dodo.webp";
+import regimeMumuImage from "@/assets/art/regime-mumu.webp";
 import snibbuCoffeeImage from "@/assets/art/snibbu-coffee.webp";
 import snibbuCrabWeatherImage from "@/assets/art/snibbu-crab-weather.webp";
 import snibbuLaptopImage from "@/assets/art/snibbu-laptop.webp";
 import snibbuMascotImage from "@/assets/art/snibbu-mascot.webp";
 import snibbuMeditatingImage from "@/assets/art/snibbu-meditating.webp";
+import snibbuPfpImage from "@/assets/art/snibbu-pfp.webp";
 import snibbuStudySidewardsImage from "@/assets/art/snibbu-study-sidewards.jpg";
 
 export type SnibbuArtName =
@@ -28,9 +32,11 @@ export type SnibbuArtName =
   | "laptop"
   | "coffee"
   | "meditating"
-  | "mumuSuit"
-  | "boboToast"
-  | "dodoSuit";
+  | "snibbuPfp"
+  | "mumuPortrait"
+  | "boboPortrait"
+  | "dodoPortrait"
+  | "castSnipSnap";
 
 interface SnibbuArtEntry {
   readonly image: StaticImageData;
@@ -40,8 +46,10 @@ interface SnibbuArtEntry {
 
 /**
  * Catalog of art in the app, all from the Market Memes / Snibbu Drive archive. Archive numbers follow
- * the art audit that picked them: 077 mascot, 001 hero, 004 crab weather, 025 Mumu, 066 Bobo, 071 Dodo,
- * 145 laptop, 528 coffee, 142 meditating; Study Sidewards is the @snibbu_the_crab post of 2024-11-14.
+ * the art audit that picked them: 077 mascot, 001 hero, 004 crab weather, 145 laptop, 528 coffee,
+ * 142 meditating; Study Sidewards is the @snibbu_the_crab post of 2024-11-14. Regime portraits are
+ * square crops of 026 (the canonical Snibbu PFP, 200px source), 025 Mumu, 022 Bobo and 063 Dodo; 013
+ * is the Snip Snap cast cutout with a transparent background.
  * The hero keeps the caption drawn into the art, which names the ticker; no contract address appears.
  */
 export const SNIBBU_ART: Readonly<Record<SnibbuArtName, SnibbuArtEntry>> = {
@@ -75,26 +83,35 @@ export const SNIBBU_ART: Readonly<Record<SnibbuArtName, SnibbuArtEntry>> = {
     image: snibbuMeditatingImage,
     alternativeText: "Snibbu the crab sitting cross-legged, meditating beside a stick of incense",
   },
-  mumuSuit: {
-    image: mumuSuitImage,
+  snibbuPfp: {
+    image: snibbuPfpImage,
+    alternativeText: "Snibbu the crab, yellow, with both claws raised and a wide open mouth",
+  },
+  mumuPortrait: {
+    image: regimeMumuImage,
     alternativeText: "Mumu the bull in a suit and red tie",
   },
-  boboToast: {
-    image: boboToastImage,
-    alternativeText: "Bobo the bear in a tuxedo holding a glass",
+  boboPortrait: {
+    image: regimeBoboImage,
+    alternativeText: "Bobo the bear in a red shirt",
   },
-  dodoSuit: {
-    image: dodoSuitImage,
-    alternativeText: "Dodo, a dark bird with a red bill, in a suit",
+  dodoPortrait: {
+    image: regimeDodoImage,
+    alternativeText: "Dodo, a dark bird with a red bill",
+  },
+  castSnipSnap: {
+    image: castSnipSnapImage,
+    alternativeText:
+      "Snibbu between Mumu and Bobo, pinching each one by the nose. Captions: snip, snap",
   },
 };
 
-/** The badge art for each regime's mascot, used by the regime legend. */
+/** The badge art for each regime's mascot, used by the regime legend and the phone regime badges. */
 export const REGIME_MASCOT_ART: Readonly<Record<RegimeLabel, SnibbuArtName>> = {
-  snibbu: "mascot",
-  mumu: "mumuSuit",
-  bobo: "boboToast",
-  dodo: "dodoSuit",
+  snibbu: "snibbuPfp",
+  mumu: "mumuPortrait",
+  bobo: "boboPortrait",
+  dodo: "dodoPortrait",
 };
 
 export interface SnibbuArtFigureProps {

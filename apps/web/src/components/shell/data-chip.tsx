@@ -4,8 +4,11 @@
 // Purpose: the DataChip (passdown 2.5 and 1.4 item 18): a visible statement of how fresh market data is, so
 // price lag is never hidden. The "bar" variant sits in the top bar as a link to the Transparency page's
 // market data section, with source and last update (local time, UTC on hover) in a tooltip. The "line"
-// variant is the footer's plain-text version. Colour never carries the state: every state has its own
-// lucide icon and its name in text, and only ink and ink-muted are used.
+// variant is the footer's plain-text version. The "pill" variant is the gold phone bar's 44px round white
+// pill (design brief section 2), linking to the same section: the bar has no room for the state name, so
+// the pill shows the state's icon and carries the name as its accessible name and tooltip, while the
+// footer line under every page spells it out. Colour never carries the state: every state has its own
+// lucide icon and its name in text.
 
 import {
   CircleDashed,
@@ -35,7 +38,7 @@ const STATE_ICONS: Readonly<Record<DataChipState, LucideIcon>> = {
   checking: CircleDashed,
 };
 
-export type DataChipVariant = "bar" | "line";
+export type DataChipVariant = "bar" | "line" | "pill";
 
 export interface DataChipProps {
   readonly variant: DataChipVariant;
@@ -44,11 +47,14 @@ export interface DataChipProps {
 
 export function DataChip({ variant, className }: DataChipProps) {
   const dataChipView = useDataChipView();
-  return variant === "bar" ? (
-    <DataChipBar dataChipView={dataChipView} className={className} />
-  ) : (
-    <DataChipLine dataChipView={dataChipView} className={className} />
-  );
+  switch (variant) {
+    case "bar":
+      return <DataChipBar dataChipView={dataChipView} className={className} />;
+    case "pill":
+      return <DataChipPill dataChipView={dataChipView} className={className} />;
+    case "line":
+      return <DataChipLine dataChipView={dataChipView} className={className} />;
+  }
 }
 
 interface DataChipPartProps {
@@ -106,6 +112,26 @@ function DataChipBar({ dataChipView, className }: DataChipPartProps) {
         </Link>
       )}
     </Tooltip>
+  );
+}
+
+/** Gold phone bar: a white pill with the state icon; the details live on the Transparency page. */
+function DataChipPill({ dataChipView, className }: DataChipPartProps) {
+  const StateIcon = STATE_ICONS[dataChipView.state];
+  const accessibleName = `${DATA_CHIP_COPY.chipPrefix}: ${dataChipView.label}`;
+  return (
+    <Link
+      href={`${TRANSPARENCY_DESTINATION.href}#${TRANSPARENCY_MARKET_DATA_ANCHOR}`}
+      data-data-chip-state={dataChipView.state}
+      title={accessibleName}
+      className={joinClassNames(
+        "inline-flex size-11 shrink-0 items-center justify-center rounded-phone-pill bg-white text-gold-ink shadow-phone-pill",
+        className,
+      )}
+    >
+      <StateIcon aria-hidden="true" className="size-5" strokeWidth={2.2} />
+      <span className="sr-only">{accessibleName}</span>
+    </Link>
   );
 }
 

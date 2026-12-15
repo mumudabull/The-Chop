@@ -5,7 +5,8 @@
 // destinations (Board, Trade, Portfolio, Rewards, Transparency), the DataChip and the account slot. Below
 // 1024px: wordmark, DataChip and a menu button; the destinations move to the BottomTabBar and the menu
 // sheet. The current destination carries aria-current="page" and an accent underline. Snibbu's avatar sits
-// before the wordmark as the brand mark.
+// before the wordmark as the brand mark. Below 1024px the header holds the gold PhoneTopBar instead (design
+// brief of 2026-12-15); the desktop bar keeps the light section 4.3 look.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -15,21 +16,22 @@ import { isDestinationActive, PRIMARY_NAVIGATION } from "@/lib/navigation";
 import { SnibbuAvatar } from "@/components/art/snibbu-art";
 import { AccountControl } from "@/components/auth/account-control";
 import { DataChip } from "./data-chip";
-import { PhoneMenu } from "./phone-menu";
+import { PhoneTopBar } from "./phone-top-bar";
 
 export function TopNav() {
   const pathname = usePathname();
   return (
     // A 1px hairline under the sticky header is the only depth cue allowed (passdown 2.3).
-    <header className="sticky top-0 z-30 border-b bg-surface">
-      <div className="flex h-14 items-center gap-6 px-4 lg:px-6">
+    <header className="sticky top-0 z-30 lg:border-b lg:bg-surface">
+      <PhoneTopBar className="lg:hidden" />
+      <div className="hidden h-14 items-center gap-6 px-6 lg:flex">
         <Link href="/" className="flex shrink-0 items-center gap-2 rounded-chip">
           <SnibbuAvatar size={28} isDecorative />
           <span className="text-heading">{SHELL_COPY.wordmark}</span>
           <span className="text-caption text-ink-muted">{SHELL_COPY.wordmarkByline}</span>
         </Link>
 
-        <nav aria-label={SHELL_COPY.primaryNavigationLabel} className="hidden h-full lg:block">
+        <nav aria-label={SHELL_COPY.primaryNavigationLabel} className="h-full">
           <ul className="flex h-full items-stretch gap-1">
             {PRIMARY_NAVIGATION.map((destination) => {
               const isActive = isDestinationActive(destination, pathname);
@@ -57,8 +59,7 @@ export function TopNav() {
 
         <div className="ml-auto flex items-center gap-2">
           <DataChip variant="bar" />
-          <AccountControl placement="top-bar" className="hidden lg:flex" />
-          <PhoneMenu className="lg:hidden" />
+          <AccountControl placement="top-bar" className="flex" />
         </div>
       </div>
     </header>

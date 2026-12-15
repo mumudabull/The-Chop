@@ -7,6 +7,8 @@
 //     Trade link to /trade/[symbol]; the shock day shows as Dodo; equities that last closed before the
 //     newest crypto close show their own close date;
 //   - the CHOP disclaimer and the grade scale are present;
+//   - at 390 the gold phone layout (CHOP Index card and Markets rows with grade chip, score and regime
+//     badge) replaces the desktop section, so the 390 checks read that layout instead;
 //   - no sideways scroll, no console errors, and axe finds no serious or critical WCAG 2.2 AA issue.
 // A second pass fails NVDA's candles: its row says why, the stocks basket waits on it and the headline
 // shows no grade. A third pass fails every market: the section shows the unavailable state.
@@ -39,7 +41,7 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-
 const VIEWPORTS = [
   { name: "1440", width: 1440, height: 900, layout: "table" },
   { name: "1024", width: 1024, height: 768, layout: "table" },
-  { name: "390", width: 390, height: 844, layout: "cards" },
+  { name: "390", width: 390, height: 844, layout: "phone" },
 ];
 
 const webPort = Number(process.env["CHOP_E2E_CHOP_WEB_PORT"] ?? "3121");
@@ -97,19 +99,32 @@ async function checkCommonPageRules(page, label) {
   assertCondition(axeProblems.length === 0, `${label}: axe found\n${axeProblems.join("\n")}`);
 }
 
-/** Rows (table) or cards (phone) for the visible layout, keyed by market symbol. */
+/** The visible CHOP section: the desktop CHOP Index section, or the phone Markets section below 1024px. */
+function chopSectionSelector(layout) {
+  return layout === "table" ? "section[aria-labelledby='chop-index-heading']" : "section#markets";
+}
+
+/**
+ * Table rows (desktop) or Markets rows (phone) for the visible layout, keyed by market symbol. Text
+ * includes image alternative text, so the phone row's regime badge ("Dodo regime, shock day") is read.
+ */
 async function readMarketEntries(page, layout) {
   const entrySelector =
     layout === "table"
-      ? "section[aria-labelledby='chop-index-heading'] tbody tr"
-      : "section[aria-labelledby='chop-index-heading'] ul.md\\:hidden > li";
-  return page.locator(entrySelector).evaluateAll((entries) =>
-    entries.map((entry) => ({
-      text: entry.textContent ?? "",
-      symbol: entry.querySelector(".font-semibold")?.textContent ?? "",
-      tradeHref: entry.querySelector("a")?.getAttribute("href") ?? "",
-      hasSparkline: entry.querySelector("svg[role='img']") !== null,
-    })),
+      ? `${chopSectionSelector(layout)} tbody tr`
+      : `${chopSectionSelector(layout)} ul > li`;
+  return page.locator(entrySelector).evaluateAll(
+    (entries, symbolSelector) =>
+      entries.map((entry) => ({
+        text: [
+          entry.textContent ?? "",
+          ...Array.from(entry.querySelectorAll("img[alt]"), (image) => image.getAttribute("alt")),
+        ].join(" "),
+        symbol: entry.querySelector(symbolSelector)?.textContent?.trim() ?? "",
+        tradeHref: entry.querySelector("a")?.getAttribute("href") ?? "",
+        hasSparkline: entry.querySelector("svg[role='img']") !== null,
+      })),
+    layout === "table" ? ".font-semibold" : "[data-market-symbol]",
   );
 }
 
@@ -143,8 +158,16 @@ async function checkHealthyBoard(page, viewport, screenshotDirectory) {
       entry.tradeHref === `/trade/${expectedSymbol}`,
       `${label}: ${expectedSymbol} trade link is ${entry.tradeHref}`,
     );
-    assertCondition(entry.hasSparkline, `${label}: ${expectedSymbol} has no sparkline`);
-    assertCondition(/day \d+/.test(entry.text), `${label}: ${expectedSymbol} has no streak`);
+    // The phone rows carry grade, score and regime badge only (design brief MarketRow).
+    if (viewport.layout === "table") {
+      assertCondition(entry.hasSparkline, `${label}: ${expectedSymbol} has no sparkline`);
+      assertCondition(/day \d+/.test(entry.text), `${label}: ${expectedSymbol} has no streak`);
+    } else {
+      assertCondition(
+        /CHOP grade [ABCD], /.test(entry.text) && / regime, /.test(entry.text),
+        `${label}: ${expectedSymbol} has no grade chip or regime badge`,
+      );
+    }
     assertCondition(!entry.text.includes("No grade"), `${label}: ${expectedSymbol} has no grade`);
   }
   const nvidiaEntry = entries.find((entry) => entry.symbol === "NVDA");
@@ -154,7 +177,8 @@ async function checkHealthyBoard(page, viewport, screenshotDirectory) {
   );
   const spyEntry = entries.find((entry) => entry.symbol === "SPY");
   const newestIsWeekend = [0, 1].includes(new Date().getUTCDay());
-  if (newestIsWeekend) {
+  // Only the desktop table names an older close date beside the market; the phone row stays compact.
+  if (newestIsWeekend && viewport.layout === "table") {
     assertCondition(
       spyEntry?.text.includes("close") === true,
       `${label}: SPY does not show its own close date`,
@@ -172,7 +196,7 @@ async function checkHealthyBoard(page, viewport, screenshotDirectory) {
 async function checkPartialOutage(page, viewport, screenshotDirectory) {
   const label = `partial ${viewport.name}`;
   await page.goto(`${webOrigin}/`, { waitUntil: "networkidle" });
-  await page.getByText("Waiting on NVDA").waitFor();
+  await page.locator(chopSectionSelector(viewport.layout)).getByText("Waiting on NVDA").waitFor();
   const entries = await readMarketEntries(page, viewport.layout);
   const nvidiaEntry = entries.find((entry) => entry.symbol === "NVDA");
   assertCondition(
@@ -183,7 +207,10 @@ async function checkPartialOutage(page, viewport, screenshotDirectory) {
     nvidiaEntry.text.includes("Price history could not be loaded right now."),
     `${label}: NVDA row does not say why`,
   );
-  const headlineText = await page.getByText("Headline index").locator("..").textContent();
+  const headlineText =
+    viewport.layout === "table"
+      ? await page.getByText("Headline index").locator("..").textContent()
+      : await page.locator("section[aria-labelledby='phone-chop-index-title']").textContent();
   assertCondition(
     headlineText?.includes("No grade") === true,
     `${label}: headline still shows a grade`,
@@ -200,7 +227,12 @@ async function checkPartialOutage(page, viewport, screenshotDirectory) {
 async function checkFullOutage(page, viewport, screenshotDirectory) {
   const label = `outage ${viewport.name}`;
   await page.goto(`${webOrigin}/`, { waitUntil: "networkidle" });
-  await page.getByText("CHOP grades are not available right now").waitFor();
+  await page
+    .locator(
+      viewport.layout === "table" ? "section[aria-labelledby='chop-index-heading']" : "#markets",
+    )
+    .getByText("CHOP grades are not available right now")
+    .waitFor();
   assertCondition(
     (await page.locator("tbody tr").count()) === 0,
     `${label}: market rows still render`,

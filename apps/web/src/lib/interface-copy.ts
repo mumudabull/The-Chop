@@ -193,6 +193,47 @@ export const SHELL_COPY = {
 } as const;
 
 /**
+ * Gold phone shell copy (design brief of 2026-12-15, section 2). [Proposed] wording beyond what the brief
+ * quotes. The balance pill names USDC so it is never mistaken for points.
+ */
+export const PHONE_SHELL_COPY = {
+  homeLink: "The Chop Beta, home",
+  betaTag: "Beta",
+  balanceKicker: "USDC",
+  balanceSignedOut: "Available USDC: connect a wallet to see it",
+  balanceLoading: "Available USDC: loading",
+  balanceUnavailable: "Available USDC: not available right now",
+  balanceValue: (formattedAmount: string): string => `Available USDC: ${formattedAmount}`,
+  avatarConnect: "Connect wallet",
+  avatarSignInAgain: "Session ended. Sign in again",
+  avatarAccount: (shortAddress: string): string => `Account ${shortAddress}, connected`,
+  accountSheetTitle: "Account",
+  mascotLink: "Meet the four regimes",
+  backToBoard: "Back to the Board",
+} as const;
+
+/** Gold phone Board copy (design brief section 2: ConnectCard, PromoCard, ChopIndexCard, MarketRow). */
+export const PHONE_BOARD_COPY = {
+  connectTitle: "Connect wallet",
+  connectDescription:
+    "Connect a wallet to see your positions and orders. The CHOP Index is free to browse.",
+  promoTag: "New",
+  promoTitleFirstWord: "Crab",
+  promoTitleSecondWord: "Season",
+  promoDescription: "Most days, markets go sideways. Meet the four regimes.",
+  chopIndexKicker: "CHOP Index",
+  chopIndexBasket: "Basket of tracked markets, daily",
+  chopIndexWaiting: "Waiting on",
+  marketsHeading: "Markets",
+  gradeNote:
+    "Grades describe how choppy the last 14 daily candles were. They are not buy or sell signals.",
+  updatedPrefix: "Updated",
+  /** Pass the regime's summary already in lower case ("sideways range"). */
+  regimeBadgeLabel: (mascotName: string, lowerCaseSummary: string): string =>
+    `${mascotName} regime, ${lowerCaseSummary}`,
+} as const;
+
+/**
  * DataChip copy (passdown 2.5: Live, Delayed, Fallback, Offline, Rate-limited; shows source and age).
  * [Proposed] sentences beyond the state names; the passdown names the states without wording. Footer copy
  * describes the source without naming the venue (passdown 2.10 item 9).
