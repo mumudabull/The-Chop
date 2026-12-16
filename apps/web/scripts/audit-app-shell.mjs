@@ -3,7 +3,8 @@
 // present"). At each width it follows every primary destination through the navigation a person would use
 // there (top bar from 1024px, bottom tabs and the menu sheet below), and checks: the URL and page heading,
 // aria-current on the current link, the execution and risk lines in the footer, the DataChip state, the
-// /trade redirect and symbol handling, that the page never scrolls sideways, that axe finds no serious or
+// /trade redirect and symbol handling, that Earn is shown greyed out as coming soon and is not a link (top
+// bar from 1024px, menu sheet below), that the page never scrolls sideways, that axe finds no serious or
 // critical WCAG 2.2 AA issue, and that the console stays free of errors.
 //
 // Default mode starts `next dev` with NEXT_PUBLIC_CHOP_API_URL pointing at an address nothing listens
@@ -223,6 +224,40 @@ async function checkDataChip(page, viewport, expectedState, problems) {
   }
 }
 
+/**
+ * Earn is announced before its page exists: it must be visible, marked aria-disabled, named "Earn, coming soon",
+ * and must not be a link anywhere in the navigation a person uses at this width.
+ */
+async function checkEarnComingSoon(page, viewport, problems) {
+  let container;
+  if (viewport.navigation === "top-bar") {
+    container = page.getByRole("navigation", { name: "Primary" });
+  } else {
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
+    container = page.locator("dialog[open]");
+    await container.waitFor({ state: "visible", timeout: 5000 });
+  }
+  const earnItem = container.locator('[data-coming-soon="Earn"]');
+  if ((await earnItem.count()) !== 1 || !(await earnItem.isVisible())) {
+    problems.push(`[${viewport.name}] Earn (coming soon) is not shown in the navigation.`);
+  } else {
+    if ((await earnItem.getAttribute("aria-disabled")) !== "true") {
+      problems.push(`[${viewport.name}] Earn is not marked aria-disabled.`);
+    }
+    const accessibleText = (await earnItem.locator(".sr-only").textContent())?.trim();
+    if (accessibleText !== "Earn, coming soon") {
+      problems.push(`[${viewport.name}] Earn's accessible name is "${String(accessibleText)}".`);
+    }
+  }
+  if ((await container.getByRole("link", { name: /earn/i }).count()) !== 0) {
+    problems.push(`[${viewport.name}] Earn is a link, but its page does not exist yet.`);
+  }
+  if (viewport.navigation !== "top-bar") {
+    await page.keyboard.press("Escape");
+    await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 5000 });
+  }
+}
+
 async function auditViewport(browser, baseUrl, viewport, options, problems) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -251,6 +286,7 @@ async function auditViewport(browser, baseUrl, viewport, options, problems) {
   await checkDataChip(page, viewport, options.expectedChipState, problems);
 
   if (options.interceptMode !== "offline") {
+    await checkEarnComingSoon(page, viewport, problems);
     for (const destination of DESTINATIONS) {
       if (destination.isPhoneOnly === true && viewport.navigation !== "phone") {
         continue;

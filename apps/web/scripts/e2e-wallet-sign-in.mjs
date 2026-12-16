@@ -20,7 +20,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { startFakeImperial } from "./e2e-support/fake-imperial-auth-server.mjs";
+import { FAKE_SEASON_POINTS, startFakeImperial } from "./e2e-support/fake-imperial-auth-server.mjs";
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const webAppDirectory = path.resolve(scriptsDirectory, "..");
@@ -394,6 +394,64 @@ async function run() {
     writeLine(`Idle USDC read through chop-api: ${balance}.`);
     await capture(page, screenshotDirectory, "desktop-03-account-menu");
     await page.keyboard.press("Escape");
+
+    // 1a. At 1024px the signed-in gold bar must still fit: the points pill hides below 1440px.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const signedInOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    if (signedInOverflow > 0) {
+      problems.push(`[1024 signed in] the page scrolls sideways by ${String(signedInOverflow)}px.`);
+    }
+    if (await page.getByTestId("points-pill").isVisible()) {
+      problems.push("[1024 signed in] the points pill shows, but it only fits from 1440px.");
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 1b. The gold desktop bar's points pill and the Rewards screen show Imperial Points read through chop-api.
+    // Live mode cannot know the wallet's total, so it only checks that a whole number arrives.
+    const expectedPointsText = isLive ? null : FAKE_SEASON_POINTS.toLocaleString("en-US");
+    const pillFigure = page.getByTestId("points-pill-imperial");
+    await page
+      .waitForFunction(
+        () =>
+          /^[0-9,]+$/.test(
+            document.querySelector('[data-testid="points-pill-imperial"]')?.textContent ?? "",
+          ),
+        undefined,
+        { timeout: 15_000 },
+      )
+      .catch(() => undefined);
+    const pillText = (await pillFigure.textContent())?.trim() ?? "";
+    if (
+      expectedPointsText === null ? !/^[0-9,]+$/.test(pillText) : pillText !== expectedPointsText
+    ) {
+      problems.push(
+        `Points pill shows "${pillText}", expected ${String(expectedPointsText ?? "a whole number")}.`,
+      );
+    }
+    await page.getByTestId("points-pill").click();
+    await page.waitForURL((url) => url.pathname === "/rewards", { timeout: 15_000 });
+    const rewardsFigure = page.getByTestId("rewards-imperial-points");
+    await rewardsFigure.waitFor({ timeout: 15_000 }).catch(() => undefined);
+    const rewardsText = (await rewardsFigure.textContent().catch(() => ""))?.trim() ?? "";
+    if (
+      expectedPointsText === null
+        ? !/^[0-9,]+$/.test(rewardsText)
+        : rewardsText !== expectedPointsText
+    ) {
+      problems.push(
+        `Rewards shows "${rewardsText}" Imperial Points, expected ${String(expectedPointsText ?? "a whole number")}.`,
+      );
+    }
+    writeLine(`Imperial Points read through chop-api: ${rewardsText} (pill and Rewards).`);
+    await capture(page, screenshotDirectory, "desktop-03b-rewards-signed-in");
+    // Back to the Board through the bar, not page.goto: a full load would end the memory-only session.
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Board", exact: true })
+      .click();
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 15_000 });
 
     // 2. The JWT is in no storage while signed in.
     assertNoJwtPersisted(

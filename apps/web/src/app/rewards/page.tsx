@@ -1,20 +1,19 @@
 // File: apps/web/src/app/rewards/page.tsx
-// Purpose: /rewards route placeholder. The Rewards screen (Imperial Points and Shell Points kept separate,
-// staking preview) is the R-track and waits on owner decisions (passdown 2.10 item 6); nothing here shows
-// points, tiers or a contract address.
+// Purpose: /rewards route. Shows the Rewards screen: Imperial Points (live from Imperial for the signed-in wallet)
+// beside Snibbu Points (coming soon, no number), Imperial's published earning rules, and the Earn teaser. Nothing
+// here shows a contract address, a promised value or a leaderboard.
 
 import type { Metadata } from "next";
-import { RoutePlaceholder } from "@/components/page-frame";
-import { PLACEHOLDER_COPY } from "@/lib/interface-copy";
+import { PageContainer } from "@/components/page-frame";
+import { RewardsOverview } from "@/components/rewards/rewards-overview";
+import { REWARDS_COPY } from "@/lib/interface-copy";
 
-export const metadata: Metadata = { title: PLACEHOLDER_COPY.rewardsTitle };
+export const metadata: Metadata = { title: REWARDS_COPY.title };
 
 export default function RewardsPage() {
   return (
-    <RoutePlaceholder
-      title={PLACEHOLDER_COPY.rewardsTitle}
-      art="coffee"
-      description={PLACEHOLDER_COPY.rewardsDescription}
-    />
+    <PageContainer>
+      <RewardsOverview />
+    </PageContainer>
   );
 }

@@ -3,11 +3,14 @@
 // desktop TopNav, the phone BottomTabBar, the phone menu sheet and the footer, plus the rule that decides
 // which destination is current for a pathname. Keeping routes, labels and icons here means a restyle or a
 // renamed route touches one file. The gold phone shell (design brief of 2026-12-15) adds a Markets tab that
-// points at the Board's market list and puts Trade in the raised centre slot of a five-tab bar.
+// points at the Board's market list and puts Trade in the raised centre slot of a five-tab bar. The gold
+// desktop shell (2026-12-15) adds Earn as a coming-soon entry: drawn greyed out in the desktop bar and the
+// phone menu sheet, never a link, because there is no Earn page yet.
 
 import {
   ChartCandlestick,
   ChartLine,
+  Coins,
   LayoutGrid,
   ScanSearch,
   Shell,
@@ -97,6 +100,27 @@ export const PRIMARY_NAVIGATION: readonly NavigationDestination[] = [
   REWARDS_DESTINATION,
   TRANSPARENCY_DESTINATION,
 ];
+
+/**
+ * A destination announced in the navigation before its page exists. It has no href on purpose: the shell
+ * renders it as disabled text with a "Soon" tag, so nobody can follow it to a missing page.
+ */
+export interface ComingSoonDestination {
+  readonly label: string;
+  readonly icon: LucideIcon;
+}
+
+/**
+ * Earn: where Imperial Points and Snibbu Points will be earned from tasks and campaigns. Greyed out until the
+ * page ships (matthew, 2026-12-15).
+ */
+export const EARN_COMING_SOON: ComingSoonDestination = {
+  label: "Earn",
+  icon: Coins,
+};
+
+/** Coming-soon entries, drawn after the live destinations in the desktop bar and the phone menu sheet. */
+export const COMING_SOON_DESTINATIONS: readonly ComingSoonDestination[] = [EARN_COMING_SOON];
 
 /** Anchor of the market data section on /transparency; the top-bar DataChip links there. */
 export const TRANSPARENCY_MARKET_DATA_ANCHOR = "market-data";

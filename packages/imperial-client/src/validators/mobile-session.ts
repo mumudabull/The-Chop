@@ -1,6 +1,7 @@
 // File: packages/imperial-client/src/validators/mobile-session.ts
 // Purpose: runtime validation for Imperial's wallet sign-in and account reads used by T4: POST /mobile/connect
-// (one-time code), POST /mobile/exchange (JWT and expiry), POST /mobile/revoke and GET /mobile/balances. Output
+// (one-time code), POST /mobile/exchange (JWT and expiry), POST /mobile/revoke and GET /mobile/balances, plus
+// GET /mobile/points for the Rewards screen (Imperial Points for the active season). Output
 // types are tied to the generated spec types with `satisfies`, so spec drift fails typecheck. Error messages from
 // these schemas never echo input values, because the exchange body carries the user's JWT.
 
@@ -11,6 +12,7 @@ type MobileConnectResponse = components["schemas"]["MobileConnectResponse"];
 type MobileExchangeResponse = components["schemas"]["MobileExchangeResponse"];
 type RevokeResponse = components["schemas"]["RevokeResponse"];
 type MobileBalancesResponse = components["schemas"]["MobileBalancesResponse"];
+type MobilePointsResponse = components["schemas"]["MobilePointsResponse"];
 
 /**
  * A base58 string, the alphabet Solana uses for public keys and signatures. Length is not checked here:
@@ -55,6 +57,20 @@ export const mobileBalancesResponseSchema = z.object({
   profiles: z.array(profileUsdcBalanceSchema).max(6),
 }) satisfies z.ZodType<MobileBalancesResponse>;
 
+/**
+ * GET /api/v1/mobile/points: the wallet's Imperial Points for the active season, read by Imperial from the wallet's
+ * on-chain account. Points are credited in weekly batches, so the figure moves at each weekly close, not per trade.
+ * `seasonName` is null (or absent) when no season is live, and both figures are then 0. `seasonPoints` is the
+ * floored whole-point figure Imperial's own site shows; `seasonPointsMicros` carries 6 decimals.
+ */
+export const mobilePointsResponseSchema = z.object({
+  wallet: base58TextSchema,
+  seasonName: z.string().nullable().default(null),
+  seasonPoints: z.number().int().nonnegative(),
+  seasonPointsMicros: z.number().int().nonnegative(),
+}) satisfies z.ZodType<MobilePointsResponse>;
+
 export type ValidatedMobileExchange = z.infer<typeof mobileExchangeResponseSchema>;
 export type ValidatedMobileBalances = z.infer<typeof mobileBalancesResponseSchema>;
 export type ValidatedProfileUsdcBalance = z.infer<typeof profileUsdcBalanceSchema>;
+export type ValidatedMobilePoints = z.infer<typeof mobilePointsResponseSchema>;

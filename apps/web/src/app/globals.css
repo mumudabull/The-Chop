@@ -1,7 +1,9 @@
 /*
  * File: apps/web/src/app/globals.css
- * Purpose: Tailwind CSS v4 entry point and The Chop design tokens. Colours are plan section 4.3 (light,
- * minimal, one slate-blue accent, low-saturation regime colours). Type scale, spacing, radius, breakpoints
+ * Purpose: Tailwind CSS v4 entry point and The Chop design tokens. Colours started as plan section 4.3 (light,
+ * minimal, one accent, low-saturation regime colours); the gold desktop pass of 2026-12-15 (matthew: "imagine
+ * imperial.trade's desktop UX with a gold/yellow scheme") warms the neutrals toward cream, moves the accent from
+ * slate blue to bronze, and gives the desktop a gold top bar, so both layouts share one gold brand. Type scale, spacing, radius, breakpoints
  * and motion follow UX/UI passdown v2 sections 2.3 and 2.7. Each Tailwind namespace that the design
  * constrains is reset first, so only the tokens below exist and off-system values fail to resolve.
  *
@@ -22,15 +24,16 @@
 
   --color-white: #ffffff;
 
-  /* Neutrals */
-  --color-canvas: #fafaf9; /* page background, off-white */
+  /* Neutrals, warmed toward the gold palette (gold desktop pass of 2026-12-15). */
+  --color-canvas: #fdf9ee; /* page background, pale cream */
   --color-surface: #ffffff; /* cards, tables, panels */
-  --color-hairline: #e7e5e4; /* decorative dividers and card borders only (1.2:1, never a control border) */
-  --color-ink: #1c1917; /* primary text, near-black */
-  --color-ink-muted: #78716c; /* secondary text and every interactive control border (4.8:1 on white) */
+  --color-hairline: #f0e3bd; /* decorative dividers and card borders only, never a control border */
+  --color-ink: #2a1e00; /* primary text, warm near-black (same as gold-ink) */
+  --color-ink-muted: #6b5418; /* secondary text and every interactive control border (7.23:1 on white) */
 
-  /* Single interactive accent, muted slate blue */
-  --color-accent: #3b5b7a;
+  /* Single interactive accent: bronze, for links, focus rings, selected states and active underlines. Primary
+     buttons are gold with ink text instead (components/ui/button.tsx). */
+  --color-accent: #8a6200;
 
   /* Regime colours: Snibbu (crab range), Mumu (up), Bobo (down), Dodo (shock day). Descriptive only:
      never used on buttons, Long/Short, PnL or warnings. */

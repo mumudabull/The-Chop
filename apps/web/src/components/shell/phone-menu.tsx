@@ -5,7 +5,8 @@
 // the account/menu sheet" on phones). Lists the destinations that are not bottom tabs and holds the account
 // control from wallet sign-in (T4) and the DataChip as a line. Built on the U0 BottomSheet, so focus is
 // trapped while open, Escape closes it and focus returns to the menu button. Following a link closes the
-// sheet. The trigger is the gold phone bar's 44px white menu pill (design brief section 2, MenuPill).
+// sheet. The trigger is the gold phone bar's 44px white menu pill (design brief section 2, MenuPill). Earn
+// is listed last, greyed out as coming soon, the same as in the desktop bar.
 
 import { Menu } from "lucide-react";
 import Link from "next/link";
@@ -15,7 +16,12 @@ import { AccountControl } from "@/components/auth/account-control";
 import { BottomSheet } from "@/components/ui/dialog";
 import { joinClassNames } from "@/lib/class-names";
 import { SHELL_COPY } from "@/lib/interface-copy";
-import { isDestinationActive, PHONE_MENU_DESTINATIONS } from "@/lib/navigation";
+import {
+  COMING_SOON_DESTINATIONS,
+  isDestinationActive,
+  PHONE_MENU_DESTINATIONS,
+} from "@/lib/navigation";
+import { ComingSoonNavItem } from "./coming-soon-nav-item";
 import { DataChip } from "./data-chip";
 
 export interface PhoneMenuProps {
@@ -75,6 +81,11 @@ export function PhoneMenu({ className }: PhoneMenuProps) {
                   </li>
                 );
               })}
+              {COMING_SOON_DESTINATIONS.map((destination) => (
+                <li key={destination.label}>
+                  <ComingSoonNavItem destination={destination} placement="menu" />
+                </li>
+              ))}
             </ul>
           </nav>
         </div>
