@@ -1,13 +1,14 @@
 // File: apps/web/src/components/ui/button.tsx
-// Purpose: Button and IconButton primitives (passdown 2.3 and 2.5). Primary is the accent fill with white
-// text (7.09:1), secondary is white with an ink-muted border, ghost is accent text. Buttons are 44px tall
+// Purpose: Button and IconButton primitives (passdown 2.3 and 2.5). Primary is a gold fill with ink text (9.0:1,
+// gold desktop pass of 2026-12-15), contrast is an ink fill with gold text (11.3:1) for buttons that sit on the
+// gold top bar, secondary is white with an ink-muted border, ghost is accent (bronze) text. Buttons are 44px tall
 // on touch layouts and 36px from the md breakpoint up. Loading keeps the label so the width never jumps.
 
 import { LoaderCircle, type LucideIcon } from "lucide-react";
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { joinClassNames } from "@/lib/class-names";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost";
+export type ButtonVariant = "primary" | "contrast" | "secondary" | "ghost";
 
 export type ButtonSize = "default" | "compact";
 
@@ -29,7 +30,9 @@ export interface ButtonProps
 }
 
 const VARIANT_CLASS_NAMES: Readonly<Record<ButtonVariant, string>> = {
-  primary: "border border-accent bg-accent text-white hover:bg-accent/90",
+  primary: "border border-gold-600 bg-gold-400 text-gold-ink hover:bg-gold-300",
+  // On the gold top bar a gold button would disappear, so the bar's call to action is ink with gold text.
+  contrast: "border border-gold-ink bg-gold-ink text-gold-300 hover:bg-gold-ink-soft",
   secondary: "border border-ink-muted bg-surface text-ink hover:bg-canvas",
   ghost: "border border-transparent bg-transparent text-accent hover:bg-canvas",
 };

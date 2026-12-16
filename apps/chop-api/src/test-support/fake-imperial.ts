@@ -1,9 +1,10 @@
 // File: apps/chop-api/src/test-support/fake-imperial.ts
 // Purpose: test double for Imperial used by chop-api's tests and the offline load test. It answers REST calls from
-// recorded real responses (market list, halt status, balances, margin, profiles, build-tx refusals), answers the
-// sign-in endpoints with scripted answers, records every request (with its Authorization header and body) so tests
-// can check what chop-api sends upstream, and exposes a scripted /ws/market socket that replays recorded stream
-// frames. Test-only; the build excludes test-support.
+// recorded real responses (market list, halt status, balances, margin, profiles, build-tx refusals), answers Imperial Points reads in the spec's shape,
+// answers the sign-in endpoints with scripted
+// answers, records every request (with its Authorization header and body) so tests can check what chop-api sends
+// upstream, and exposes a scripted /ws/market socket that replays recorded stream frames. Test-only; the build
+// excludes test-support.
 
 import type {
   FetchImplementation,
@@ -110,6 +111,17 @@ export class FakeImperial {
       recordedFunds.depositExceedsBalance.status,
       recordedFunds.depositExceedsBalance.body,
     );
+  /**
+   * Not a recording: no live points answer has been captured (it needs a signed session). The shape follows
+   * Imperial's MobilePointsResponse schema, for the recorded test wallet with no credit this season.
+   */
+  pointsAnswer: UpstreamAnswer = () =>
+    jsonResponse(200, {
+      wallet: recordedBalances.body.wallet,
+      seasonName: "Season 1",
+      seasonPoints: 0,
+      seasonPointsMicros: 0,
+    });
 
   constructor(private readonly now: () => number = Date.now) {}
 
@@ -141,6 +153,8 @@ export class FakeImperial {
         return this.marginAnswer(request);
       case "/api/v1/deposit/build-tx":
         return this.buildTransferAnswer(request);
+      case "/api/v1/mobile/points":
+        return this.pointsAnswer(request);
       default:
         if (/^\/api\/v1\/passthrough\/users\/[^/]+\/profiles$/.test(input.pathname)) {
           return this.profilesAnswer(request);

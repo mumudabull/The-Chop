@@ -1,7 +1,7 @@
 // File: apps/chop-api/src/routes/auth.test.ts
 // Purpose: HTTP-level tests for wallet sign-in (T4), driven with inject(), a scripted Imperial and throwaway
 // ed25519 keypairs: the nonce route, a full sign-in and what is sent upstream, every refusal before and after
-// Imperial, both rate limits, sign-out, the balances read, and that the JWT never appears in any log line.
+// Imperial, both rate limits, sign-out, the balances and points reads, and that the JWT never appears in any log line.
 
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -15,7 +15,7 @@ import {
   jsonResponse,
 } from "../test-support/fake-imperial.js";
 import { createTestWallet, type TestWallet } from "../test-support/test-wallet.js";
-import type { BalancesResponse } from "./account.js";
+import type { BalancesResponse, PointsResponse } from "./account.js";
 import type { NonceResponse, SignInResponse, SignOutResponse } from "./auth.js";
 
 describe("auth and account routes", () => {
@@ -351,6 +351,79 @@ describe("auth and account routes", () => {
       );
       expect((await getBalances("nope", `Bearer ${FAKE_IMPERIAL_JWT}`)).statusCode).toBe(400);
       expect(upstreamCalls("/api/v1/mobile/balances")).toHaveLength(0);
+    });
+  });
+
+  describe("GET /v1/account/points", () => {
+    function getPoints(wallet: string, authorization?: string): Promise<LightMyRequestResponse> {
+      return server.inject({
+        method: "GET",
+        url: `/v1/account/points?wallet=${wallet}`,
+        headers: authorization === undefined ? {} : { authorization },
+      });
+    }
+
+    it("returns the season's Imperial Points from Imperial, uncached, forwarding the JWT", async () => {
+      imperial.pointsAnswer = () =>
+        jsonResponse(200, {
+          wallet: RECORDED_BALANCES_WALLET,
+          seasonName: "Season 1",
+          seasonPoints: 1_234,
+          seasonPointsMicros: 1_234_567_890,
+        });
+      const response = await getPoints(RECORDED_BALANCES_WALLET, `Bearer ${FAKE_IMPERIAL_JWT}`);
+
+      expect(response.statusCode).toBe(200);
+      expect(response.headers["cache-control"]).toBe("no-store");
+      expect(response.json<PointsResponse>()).toEqual({
+        wallet: RECORDED_BALANCES_WALLET,
+        seasonName: "Season 1",
+        seasonPoints: 1_234,
+        seasonPointsMicros: 1_234_567_890,
+      });
+      const [upstream] = upstreamCalls("/api/v1/mobile/points");
+      expect(upstream?.authorization).toBe(`Bearer ${FAKE_IMPERIAL_JWT}`);
+    });
+
+    it("answers seasonName null when Imperial has no live season and leaves the name out", async () => {
+      imperial.pointsAnswer = () =>
+        jsonResponse(200, {
+          wallet: RECORDED_BALANCES_WALLET,
+          seasonPoints: 0,
+          seasonPointsMicros: 0,
+        });
+      const body = (
+        await getPoints(RECORDED_BALANCES_WALLET, `Bearer ${FAKE_IMPERIAL_JWT}`)
+      ).json<PointsResponse>();
+      expect(body.seasonName).toBeNull();
+      expect(body.seasonPoints).toBe(0);
+    });
+
+    it("answers 401 SESSION_INVALID when Imperial no longer accepts the JWT", async () => {
+      imperial.pointsAnswer = () => jsonResponse(401, { error: "JWT has been revoked" });
+      const response = await getPoints(RECORDED_BALANCES_WALLET, `Bearer ${FAKE_IMPERIAL_JWT}`);
+      expect(response.statusCode).toBe(401);
+      expect(response.json<ErrorResponse>().error.code).toBe("SESSION_INVALID");
+    });
+
+    it("answers 401 when the session belongs to another wallet", async () => {
+      const response = await getPoints(createTestWallet().address, `Bearer ${FAKE_IMPERIAL_JWT}`);
+      expect(response.statusCode).toBe(401);
+      expect(response.json<ErrorResponse>().error.code).toBe("SESSION_WALLET_MISMATCH");
+    });
+
+    it("answers 502 when Imperial's answer does not match the schema", async () => {
+      imperial.pointsAnswer = () =>
+        jsonResponse(200, { wallet: RECORDED_BALANCES_WALLET, seasonPoints: "lots" });
+      const response = await getPoints(RECORDED_BALANCES_WALLET, `Bearer ${FAKE_IMPERIAL_JWT}`);
+      expect(response.statusCode).toBe(502);
+      expect(response.json<ErrorResponse>().error.code).toBe("IMPERIAL_UNAVAILABLE");
+    });
+
+    it("refuses a missing token and a bad wallet without calling Imperial", async () => {
+      expect((await getPoints(RECORDED_BALANCES_WALLET)).statusCode).toBe(401);
+      expect((await getPoints("nope", `Bearer ${FAKE_IMPERIAL_JWT}`)).statusCode).toBe(400);
+      expect(upstreamCalls("/api/v1/mobile/points")).toHaveLength(0);
     });
   });
 });

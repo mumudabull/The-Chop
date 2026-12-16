@@ -2,11 +2,13 @@
 // Purpose: TEST ONLY. A local stand-in for Imperial's sign-in and balance endpoints, so the browser sign-in test
 // runs in CI without network access or real accounts. It enforces what Imperial documents: the exact
 // `imperial:mobile-connect:{wallet}:{nonce}` message, a real ed25519 signature check, a fresh single-use nonce, a
-// single-use 5-minute connect code, Bearer JWTs that can be revoked, and balances only for a live JWT. It also
-// answers the market list (empty) so chop-api starts cleanly. Given a FundsLedger (e2e-support/fake-solana-funds.mjs),
-// it also answers the deposit and withdraw endpoints (T5): POST /deposit/build-tx (session required, as chop-api
-// sends it), GET /armada/margin (an empty Cross account) and the profiles list, and balances come from the ledger.
-// Records every request for the test's assertions. Never imported by the app; the web build does not include scripts/.
+// single-use 5-minute connect code, Bearer JWTs that can be revoked, and balances and Imperial Points only for a
+// live JWT (points in Imperial's MobilePointsResponse shape, a fixed made-up total: FAKE_SEASON_POINTS). It also
+// answers the market list (empty) so chop-api starts cleanly. Given a FundsLedger
+// (e2e-support/fake-solana-funds.mjs) it also answers the deposit and withdraw endpoints (T5): POST /deposit/build-tx
+// (session required), GET /armada/margin (an empty Cross account) and the profiles list, and balances come from the
+// ledger. Records every request for the test's assertions.
+// Never imported by the app; the web build does not include scripts/.
 
 import { createPublicKey, randomBytes, verify } from "node:crypto";
 import { createServer } from "node:http";
@@ -17,6 +19,9 @@ const MESSAGE_PATTERN = /^imperial:mobile-connect:([1-9A-HJ-NP-Za-km-z]{32,44}):
 const NONCE_WINDOW_MILLISECONDS = 5 * 60 * 1000;
 const CONNECT_CODE_LIFETIME_MILLISECONDS = 5 * 60 * 1000;
 const DEFAULT_SESSION_LIFETIME_SECONDS = 30 * 24 * 3600;
+/** Season total the fake answers for every live session; made up for tests, not an Imperial figure. */
+export const FAKE_SEASON_POINTS = 2750;
+export const FAKE_SEASON_NAME = "Season 1";
 
 function base64Url(bytes) {
   return Buffer.from(bytes).toString("base64url");
@@ -221,6 +226,24 @@ export async function startFakeImperial(port, options = {}) {
           }
           const built = fundsLedger.buildTransfer(body);
           return sendJson(response, built.status, built.body);
+        }
+        case "GET /api/v1/mobile/points": {
+          if (bearer === null) {
+            return sendJson(response, 401, { error: "Missing Authorization header" });
+          }
+          if (revokedJwts.has(bearer)) {
+            return sendJson(response, 401, { error: "JWT has been revoked" });
+          }
+          const pointsSession = liveJwts.get(bearer);
+          if (pointsSession === undefined || pointsSession.expiresAt * 1000 < Date.now()) {
+            return sendJson(response, 401, { error: "Invalid JWT: InvalidToken" });
+          }
+          return sendJson(response, 200, {
+            wallet: pointsSession.wallet,
+            seasonName: FAKE_SEASON_NAME,
+            seasonPoints: FAKE_SEASON_POINTS,
+            seasonPointsMicros: FAKE_SEASON_POINTS * 1_000_000,
+          });
         }
         case "POST /api/v1/mobile/revoke": {
           if (bearer === null || !liveJwts.has(bearer)) {

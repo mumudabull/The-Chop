@@ -3,13 +3,14 @@
 // File: apps/web/src/components/auth/account-menu.tsx
 // Purpose: the AccountMenu (passdown 2.4 e: address with copy, profile, disconnect, Transparency, Rewards). A
 // disclosure button showing the short address opens a panel with the full address, the wallet's idle USDC across
-// profiles, optional navigation links supplied by the shell, and Disconnect, which clears the memory session.
+// profiles, optional actions and navigation links supplied by the shell (T5 puts Deposit and Withdraw there), and
+// Disconnect, which clears the memory session.
 // Escape or a click outside closes it and returns focus to the button. Presentation only: the caller passes the
 // balance state and the disconnect action, so the /dev/ui gallery can render every state.
 
 import { ChevronDown, LogOut, Wallet } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton";
@@ -31,6 +32,11 @@ export interface AccountMenuProps {
   readonly onDisconnect: () => void;
   /** Links the app shell adds, for example Transparency and Rewards. Omitted until those routes exist. */
   readonly links?: readonly AccountMenuLink[];
+  /**
+   * Extra actions shown under the idle USDC, rendered with a function that closes the menu (for example Deposit and
+   * Withdraw, which close the menu before opening their dialog).
+   */
+  readonly actions?: (closeMenu: () => void) => ReactNode;
   /** Starts open; for the /dev/ui gallery only. */
   readonly initiallyOpen?: boolean;
 }
@@ -41,6 +47,7 @@ export function AccountMenu({
   onOpenChange,
   onDisconnect,
   links = [],
+  actions,
   initiallyOpen = false,
 }: AccountMenuProps) {
   const [isOpen, setIsOpen] = useState(initiallyOpen);
@@ -125,6 +132,14 @@ export function AccountMenu({
             <p className="text-caption text-ink-muted">{ACCOUNT_MENU_COPY.idleUsdcCaption}</p>
           </div>
 
+          {actions === undefined ? null : (
+            <div className="border-t border-hairline pt-3">
+              {actions(() => {
+                setOpen(false);
+              })}
+            </div>
+          )}
+
           {links.length > 0 ? (
             <nav
               aria-label={ACCOUNT_MENU_COPY.openMenu(shortAddress)}
@@ -167,7 +182,8 @@ export function AccountMenu({
   );
 }
 
-function IdleUsdcValue({ balances }: { readonly balances: AccountBalancesState }) {
+/** The idle USDC line of the account panel; also used by the phone account sheet. */
+export function IdleUsdcValue({ balances }: { readonly balances: AccountBalancesState }) {
   switch (balances.status) {
     case "idle":
     case "loading":

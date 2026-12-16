@@ -1,5 +1,5 @@
 // File: packages/imperial-client/src/validators/mobile-session.test.ts
-// Purpose: checks the sign-in and balance validators against a recorded real Imperial balances answer, the
+// Purpose: checks the sign-in, balance and points validators against a recorded real Imperial balances answer, the
 // response shapes seen live on 2026-12-13, and malformed input. Also proves a failed exchange validation never
 // echoes the JWT it was given.
 
@@ -9,6 +9,7 @@ import {
   mobileBalancesResponseSchema,
   mobileConnectResponseSchema,
   mobileExchangeResponseSchema,
+  mobilePointsResponseSchema,
   revokeResponseSchema,
 } from "./mobile-session.js";
 
@@ -73,5 +74,50 @@ describe("mobileBalancesResponseSchema", () => {
     ["a wallet outside base58", { wallet: "0OIl", profiles: [] }],
   ])("rejects %s", (_description, input) => {
     expect(mobileBalancesResponseSchema.safeParse(input).success).toBe(false);
+  });
+});
+
+describe("mobilePointsResponseSchema", () => {
+  const wallet = "J1B5P6LeXPDLpsTKY8w7TXFW7zPN7r5MQzBePMNofD6A";
+
+  it("accepts a season answer in the spec's shape", () => {
+    expect(
+      mobilePointsResponseSchema.parse({
+        wallet,
+        seasonName: "Season 1",
+        seasonPoints: 1_234,
+        seasonPointsMicros: 1_234_567_890,
+      }),
+    ).toEqual({
+      wallet,
+      seasonName: "Season 1",
+      seasonPoints: 1_234,
+      seasonPointsMicros: 1_234_567_890,
+    });
+  });
+
+  it("accepts the no-season answer, with seasonName null or left out", () => {
+    expect(
+      mobilePointsResponseSchema.parse({
+        wallet,
+        seasonName: null,
+        seasonPoints: 0,
+        seasonPointsMicros: 0,
+      }).seasonName,
+    ).toBeNull();
+    expect(
+      mobilePointsResponseSchema.safeParse({ wallet, seasonPoints: 0, seasonPointsMicros: 0 })
+        .success,
+    ).toBe(true);
+  });
+
+  it.each([
+    ["negative points", { wallet, seasonPoints: -1, seasonPointsMicros: 0 }],
+    ["fractional points", { wallet, seasonPoints: 1.5, seasonPointsMicros: 1_500_000 }],
+    ["string points", { wallet, seasonPoints: "12", seasonPointsMicros: 12_000_000 }],
+    ["missing micros", { wallet, seasonPoints: 0 }],
+    ["a wallet outside base58", { wallet: "0OIl", seasonPoints: 0, seasonPointsMicros: 0 }],
+  ])("rejects %s", (_description, input) => {
+    expect(mobilePointsResponseSchema.safeParse(input).success).toBe(false);
   });
 });

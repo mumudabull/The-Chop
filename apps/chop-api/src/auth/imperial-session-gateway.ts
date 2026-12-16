@@ -1,7 +1,8 @@
 // File: apps/chop-api/src/auth/imperial-session-gateway.ts
 // Purpose: the only place chop-api calls Imperial's sign-in and account endpoints (T4): POST /mobile/connect then
 // POST /mobile/exchange to turn a wallet signature into a JWT, POST /mobile/revoke to end a session, and
-// GET /mobile/balances to read a wallet's idle USDC. The JWT passes through: it is returned to the caller or used
+// GET /mobile/balances to read a wallet's idle USDC, and GET /mobile/points to read its Imperial Points for the
+// active season. The JWT passes through: it is returned to the caller or used
 // for one upstream call, and is never stored, cached or logged here.
 
 import {
@@ -9,10 +10,12 @@ import {
   mobileBalancesResponseSchema,
   mobileConnectResponseSchema,
   mobileExchangeResponseSchema,
+  mobilePointsResponseSchema,
   revokeResponseSchema,
   type ImperialClient,
   type ImperialFailure,
   type ValidatedMobileBalances,
+  type ValidatedMobilePoints,
 } from "@the-chop/imperial-client";
 import type { SignInRequestFields } from "./sign-in-message.js";
 
@@ -104,6 +107,22 @@ export class ImperialSessionGateway {
     const response = await this.imperial.getValidated(
       "/api/v1/mobile/balances",
       mobileBalancesResponseSchema,
+      { authorization },
+    );
+    return response.data;
+  }
+
+  /**
+   * The wallet's Imperial Points for the active season. Imperial credits points in weekly batches, so this figure
+   * changes at each weekly close rather than per trade.
+   */
+  async readPoints(authorization: {
+    readonly jwt: string;
+    readonly wallet: string;
+  }): Promise<ValidatedMobilePoints> {
+    const response = await this.imperial.getValidated(
+      "/api/v1/mobile/points",
+      mobilePointsResponseSchema,
       { authorization },
     );
     return response.data;

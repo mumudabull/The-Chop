@@ -73,10 +73,12 @@ export {
   mobileBalancesResponseSchema,
   mobileConnectResponseSchema,
   mobileExchangeResponseSchema,
+  mobilePointsResponseSchema,
   profileUsdcBalanceSchema,
   revokeResponseSchema,
   type ValidatedMobileBalances,
   type ValidatedMobileExchange,
+  type ValidatedMobilePoints,
   type ValidatedProfileUsdcBalance,
 } from "./validators/mobile-session.js";
 export {

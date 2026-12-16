@@ -193,6 +193,57 @@ async function run() {
     await waitForHeaderBalance(page, "0.00 USDC", problems, "signed in");
     await capture(page, screenshotDirectory, "desktop-01-header-balance");
 
+    // 1b. The signed-in gold desktop bar must fit every desktop width without pushing the account control off
+    // screen (the bar gained the balance and Deposit in T5, next to the points pill from the gold desktop pass).
+    for (const width of [1024, 1280, 1440, 1760, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(200);
+      const layout = await page.evaluate(() => {
+        const account = document.querySelector('header [data-account-slot="top-bar"]');
+        const bar = account?.parentElement?.parentElement ?? null;
+        return {
+          accountRight: account?.getBoundingClientRect().right ?? null,
+          barScrollWidth: bar?.scrollWidth ?? null,
+          barClientWidth: bar?.clientWidth ?? null,
+          accountButtonHeight:
+            account?.querySelector('[data-testid="account-menu-button"]')?.getBoundingClientRect()
+              .height ?? null,
+          pageScrollWidth: document.documentElement.scrollWidth,
+        };
+      });
+      if (process.env["CHOP_E2E_PRINT_LAYOUT"] === "1") {
+        writeLine(`[layout ${String(width)}] ${JSON.stringify(layout)}`);
+      }
+      if (
+        layout.accountRight === null ||
+        // Nothing may be cut off at the right edge, and the account button must stay on one line.
+        layout.accountRight > width ||
+        (layout.accountButtonHeight ?? 0) > 44 ||
+        layout.pageScrollWidth > width ||
+        (layout.barScrollWidth ?? 0) > (layout.barClientWidth ?? 0)
+      ) {
+        problems.push(
+          `[layout ${String(width)}] the signed-in top bar overflows: ${JSON.stringify(layout)}`,
+        );
+      }
+      await capture(page, screenshotDirectory, `desktop-00-top-bar-${String(width)}`);
+    }
+    // At 1024px the bar has no room for the balance, so Deposit and Withdraw live in the account menu.
+    {
+      await page.setViewportSize({ width: 1024, height: 900 });
+      const accountSlot = page.locator('header [data-account-slot="top-bar"]');
+      await accountSlot.getByTestId("account-menu-button").click();
+      await accountSlot.getByRole("button", { name: "Withdraw", exact: true }).click();
+      const menuDialog = page.locator("dialog[open]");
+      await menuDialog
+        .getByRole("heading", { name: "Withdraw USDC" })
+        .waitFor({ timeout: STEP_TIMEOUT_MS });
+      await capture(page, screenshotDirectory, "desktop-00-account-menu-withdraw-1024");
+      await menuDialog.getByRole("button", { name: /close/i }).first().click();
+      await menuDialog.waitFor({ state: "detached", timeout: 5_000 }).catch(() => undefined);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     // 2. Deposit 10.5 USDC from the header button.
     await topBarFunds(page).getByRole("button", { name: "Deposit", exact: true }).click();
     const dialog = page.locator("dialog[open]");
