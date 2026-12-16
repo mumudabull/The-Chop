@@ -99,7 +99,7 @@ function ModalSurface({
         }
       }}
       className={joinClassNames(
-        "bg-surface p-0 text-ink backdrop:bg-ink/40 open:flex open:flex-col",
+        "border border-gold-line bg-surface p-0 text-ink shadow-card backdrop:bg-canvas/75 backdrop:backdrop-blur-sm open:flex open:flex-col",
         PRESENTATION_CLASS_NAMES[presentation],
       )}
     >

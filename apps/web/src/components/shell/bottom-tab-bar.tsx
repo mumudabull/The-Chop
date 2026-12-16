@@ -31,13 +31,13 @@ function StandardTabLink({ destination, isActive }: TabLinkProps) {
       aria-current={isActive ? "page" : undefined}
       className={joinClassNames(
         "relative flex flex-1 flex-col items-center justify-center gap-0.5 text-phone-meta",
-        isActive ? "font-black text-gold-ink" : "font-extrabold text-gold-ink-soft",
+        isActive ? "font-black text-accent" : "font-bold text-ink-muted",
       )}
     >
       {isActive ? (
         <span
           aria-hidden="true"
-          className="absolute top-0 left-1/2 h-1 w-10 -translate-x-1/2 rounded-b-full bg-white"
+          className="absolute top-0 left-1/2 h-1 w-10 -translate-x-1/2 rounded-b-full bg-accent"
         />
       ) : null}
       <DestinationIcon aria-hidden="true" className="size-6" strokeWidth={isActive ? 2.6 : 2.2} />
@@ -54,14 +54,14 @@ function CenterTabLink({ destination, isActive }: TabLinkProps) {
       aria-current={isActive ? "page" : undefined}
       className={joinClassNames(
         "relative flex flex-1 flex-col items-center justify-end pb-2 text-phone-meta",
-        isActive ? "font-black text-gold-ink" : "font-extrabold text-gold-ink-soft",
+        isActive ? "font-black text-accent" : "font-bold text-ink-muted",
       )}
     >
       <span
         aria-hidden="true"
         className={joinClassNames(
-          "phone-trade-button absolute -top-[1.625rem] left-1/2 flex size-[4.375rem] -translate-x-1/2 items-center justify-center rounded-full border-4 border-white shadow-phone-card",
-          isActive ? "outline-[3px] outline-gold-ink outline-solid" : null,
+          "phone-trade-button absolute -top-[1.625rem] left-1/2 flex size-[4.375rem] -translate-x-1/2 items-center justify-center rounded-full border-4 border-canvas shadow-phone-button",
+          isActive ? "outline-2 outline-offset-2 outline-accent outline-solid" : null,
         )}
       >
         <DestinationIcon className="size-[1.875rem]" strokeWidth={2.2} />
@@ -76,7 +76,7 @@ export function BottomTabBar() {
   return (
     <nav
       aria-label={SHELL_COPY.phoneTabsLabel}
-      className="phone-gold-bar fixed inset-x-0 bottom-0 z-30 border-t-2 border-gold-600 pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="phone-gold-bar fixed inset-x-0 bottom-0 z-30 border-t border-gold-line pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {/* 68px (4.25rem) tall. AppShell pads the page by 4.25rem plus the inset below 1024px to match. */}
       <ul className="mx-auto grid h-[4.25rem] max-w-[35rem] grid-cols-5">

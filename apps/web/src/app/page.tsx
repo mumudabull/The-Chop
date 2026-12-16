@@ -2,19 +2,20 @@
 // Purpose: the Board route (/), the default landing page (passdown 2.2). Leads with the CHOP Index: the
 // headline and basket grades and each tracked market's A to D CHOP grade, computed on the server from
 // daily candles and refreshed every 15 minutes (T8 grading). Below that it explains the regime labels and
-// states plainly that trading is not available yet. Snibbu art (beach lounger, Study Sidewards) frames the
-// explanatory sections; the grade table itself carries none. Live prices, funding and the All markets tab join the
+// states plainly that trading is not available yet. The BoardHero (3D Snibbu, snibbu.fun pass of 2026-12-16)
+// opens the page; Study Sidewards frames the regime explainer; the grade table itself carries no art. Live prices, funding and the All markets tab join the
 // Board in T9 / U2. Below 1024px the gold phone layout (PhoneBoard: Connect or CHOP Index card, CRAB SEASON
 // promo, Markets list) replaces the hero and the CHOP Index section; the regime explainer and the trading
 // notice are shared by both layouts.
 
 import { SnibbuArtFigure } from "@/components/art/snibbu-art";
+import { BoardHero } from "@/components/board-hero";
 import { ChopIndexSection } from "@/components/chop-index/chop-index-section";
 import { PageContainer } from "@/components/page-frame";
 import { PhoneBoard } from "@/components/phone/phone-board";
 import { RegimeLegend } from "@/components/regime-legend";
 import { loadChopIndexForPage } from "@/lib/chop-index/server-snapshot";
-import { BOARD_REGIMES_ANCHOR } from "@/lib/navigation";
+import { BOARD_CHOP_INDEX_ANCHOR, BOARD_REGIMES_ANCHOR } from "@/lib/navigation";
 import { SNIBBU_ENTRY_SCORE, SNIBBU_EXIT_SCORE } from "@/lib/regimes";
 
 // Incremental static regeneration: serve the cached page and rebuild it in the background at most every
@@ -27,23 +28,9 @@ export default async function HomePage() {
     <PageContainer>
       <PhoneBoard snapshot={chopIndexSnapshot} />
 
-      <section className="hidden items-center gap-6 lg:grid lg:grid-cols-[1fr_18rem]">
-        <div className="flex flex-col gap-3">
-          <h1 className="text-display">The Chop</h1>
-          <p className="max-w-2xl text-body text-ink-muted">
-            A trading screen where every market carries its CHOP grade and regime, so you can see
-            what kind of market it has been before you open the ticket.
-          </p>
-        </div>
-        <SnibbuArtFigure
-          art="bullsRunBearsSleep"
-          sizes="(min-width: 1024px) 288px, (min-width: 768px) 240px, 100vw"
-          isAboveTheFold
-          className="max-w-48 md:max-w-none"
-        />
-      </section>
+      <BoardHero />
 
-      <div className="hidden lg:contents">
+      <div id={BOARD_CHOP_INDEX_ANCHOR} className="hidden scroll-mt-28 lg:block">
         <ChopIndexSection snapshot={chopIndexSnapshot} />
       </div>
 
@@ -72,7 +59,7 @@ export default async function HomePage() {
         <RegimeLegend />
       </section>
 
-      <section className="rounded-card border bg-surface p-4 text-body">
+      <section className="rounded-card border border-gold-line bg-surface p-4 text-body shadow-card">
         <p className="font-semibold">Trading is not live yet</p>
         <p className="text-ink-muted">
           The order ticket is still being built. Nothing on this page connects a wallet or places

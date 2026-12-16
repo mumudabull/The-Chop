@@ -1,11 +1,12 @@
 // File: apps/web/src/app/layout.tsx
-// Purpose: root App Router layout: global styles, self-hosted Inter and Nunito fonts (Nunito is the gold
-// phone shell's face below 1024px), page metadata, the AuthProvider that
+// Purpose: root App Router layout: global styles, the self-hosted snibbu.fun faces (Bricolage Grotesque for
+// display type, Geist and Geist Mono for the interface and numbers), page metadata, the AuthProvider that
 // owns wallet sign-in for every page, and the AppShell (top bar, footer, phone tab bar and the DataChip's
 // health poller) around every route.
 
-import "@fontsource-variable/inter";
-import "@fontsource-variable/nunito";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
@@ -23,9 +24,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // Phone browsers tint their toolbar with this; it matches the gold phone top bar. Desktop browsers mostly
-  // ignore it, and the desktop layout keeps its light bar.
-  themeColor: "#F7C316",
+  // Phone browsers tint their toolbar with this; it matches the dark glass top bar and the page canvas.
+  themeColor: "#0A0907",
   // Lets the phone tab bar extend under the home indicator; it pads itself by env(safe-area-inset-bottom).
   viewportFit: "cover",
 };

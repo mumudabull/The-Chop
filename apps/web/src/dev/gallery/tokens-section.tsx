@@ -17,6 +17,7 @@ const SWATCH_CLASS_NAMES: Readonly<Record<ColorTokenName, string>> = {
   canvas: "bg-canvas",
   surface: "bg-surface",
   hairline: "bg-hairline",
+  "surface-raised": "bg-surface-raised",
   ink: "bg-ink",
   "ink-muted": "bg-ink-muted",
   accent: "bg-accent",
@@ -24,7 +25,7 @@ const SWATCH_CLASS_NAMES: Readonly<Record<ColorTokenName, string>> = {
   "regime-mumu": "bg-regime-mumu",
   "regime-bobo": "bg-regime-bobo",
   "regime-dodo": "bg-regime-dodo",
-  // Gold phone shell tokens (below 1024px only).
+  // Gold scale for fills, and the warm shell lines and gold-ink text that go with it.
   "gold-50": "bg-gold-50",
   "gold-100": "bg-gold-100",
   "gold-200": "bg-gold-200",
@@ -33,12 +34,10 @@ const SWATCH_CLASS_NAMES: Readonly<Record<ColorTokenName, string>> = {
   "gold-500": "bg-gold-500",
   "gold-600": "bg-gold-600",
   "gold-700": "bg-gold-700",
-  "gold-cream": "bg-gold-cream",
   "gold-line": "bg-gold-line",
   "gold-line-soft": "bg-gold-line-soft",
   "gold-ink": "bg-gold-ink",
   "gold-ink-soft": "bg-gold-ink-soft",
-  "gold-muted": "bg-gold-muted",
   "gold-online": "bg-gold-online",
 };
 
@@ -190,7 +189,10 @@ export function TokensSection() {
       </Specimen>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Specimen title="Type scale" note="Inter, tabular numerals, sentence case only.">
+        <Specimen
+          title="Type scale"
+          note="Geist for text, Bricolage Grotesque for headings, tabular numerals, sentence case only."
+        >
           <ul className="flex flex-col gap-3">
             {TYPE_SCALE_SPECIMENS.map((specimen) => (
               <li

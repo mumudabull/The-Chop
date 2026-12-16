@@ -27,8 +27,8 @@ export function ComingSoonNavItem({ destination, placement }: ComingSoonNavItemP
       className={joinClassNames(
         "flex cursor-not-allowed items-center select-none",
         placement === "bar"
-          ? // Greyed against the gold bar: the soft ink at 55% opacity reads as unavailable next to the live links.
-            "h-9 gap-1.5 rounded-full px-3 text-body font-medium text-gold-ink-soft/55"
+          ? // Greyed on the glass bar: muted ink at 55% opacity reads as unavailable next to the live links.
+            "h-9 gap-1.5 rounded-full px-3 text-body font-medium text-ink-muted/55"
           : "h-11 gap-3 rounded-input px-2 text-body text-ink-muted/70",
       )}
     >
@@ -41,7 +41,7 @@ export function ComingSoonNavItem({ destination, placement }: ComingSoonNavItemP
         className={joinClassNames(
           "rounded-full px-1.5 text-phone-tag font-black uppercase",
           placement === "bar"
-            ? "border border-gold-ink-soft/30 text-gold-ink-soft/70"
+            ? "border border-ink-muted/40 text-ink-muted"
             : "border border-hairline text-ink-muted",
         )}
       >

@@ -125,7 +125,7 @@ function DataChipPill({ dataChipView, className }: DataChipPartProps) {
       data-data-chip-state={dataChipView.state}
       title={accessibleName}
       className={joinClassNames(
-        "inline-flex size-11 shrink-0 items-center justify-center rounded-phone-pill bg-white text-gold-ink shadow-phone-pill",
+        "inline-flex size-11 shrink-0 items-center justify-center rounded-phone-pill bg-surface text-ink shadow-phone-pill",
         className,
       )}
     >

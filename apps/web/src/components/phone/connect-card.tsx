@@ -44,7 +44,7 @@ export function ConnectCard() {
             height={150}
             preload
             placeholder="blur"
-            className="size-[9.375rem] rounded-[2rem] border-4 border-white object-cover shadow-phone-pill"
+            className="size-[9.375rem] rounded-[2rem] border-4 border-gold-line object-cover shadow-phone-pill"
           />
           <span
             aria-hidden="true"
@@ -56,11 +56,11 @@ export function ConnectCard() {
         <div className="mt-3 flex flex-col gap-2">
           <h2
             id="phone-connect-title"
-            className="text-phone-h1 font-black text-gold-ink max-[389px]:text-[1.625rem]"
+            className="text-phone-h1 font-extrabold tracking-tight text-ink max-[389px]:text-[1.625rem]"
           >
             {isExpired ? SESSION_COPY.expiredTitle : PHONE_BOARD_COPY.connectTitle}
           </h2>
-          <p className="text-phone-body font-bold text-gold-muted">
+          <p className="text-phone-body font-bold text-ink-muted">
             {PHONE_BOARD_COPY.connectDescription}
           </p>
         </div>
@@ -74,7 +74,7 @@ export function ConnectCard() {
         </button>
         <Link
           href={`#${BOARD_MARKETS_ANCHOR}`}
-          className="inline-flex min-h-11 items-center px-3 text-phone-body font-extrabold text-gold-ink underline decoration-gold-500 decoration-2 underline-offset-4"
+          className="inline-flex min-h-11 items-center px-3 text-phone-body font-extrabold text-accent underline decoration-accent/50 decoration-2 underline-offset-4"
         >
           {CONNECT_COPY.exploreMarkets}
         </Link>

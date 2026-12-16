@@ -65,9 +65,12 @@ describe("passdown 2.3 contrast table", () => {
     },
   );
 
-  it("Snibbu sand stays unusable as text, so the badge must keep ink text on a sand fill", () => {
+  it("paper text never sits on Snibbu sand, so the badge keeps gold-ink text on a sand fill", () => {
     expect(
-      getContrastRatio(COLOR_TOKEN_VALUES["regime-snibbu"], COLOR_TOKEN_VALUES.surface),
+      getContrastRatio(COLOR_TOKEN_VALUES.ink, COLOR_TOKEN_VALUES["regime-snibbu"]),
     ).toBeLessThan(CONTRAST_REQUIREMENT_MINIMUMS["aa-large-or-ui"]);
+    expect(
+      getContrastRatio(COLOR_TOKEN_VALUES["gold-ink"], COLOR_TOKEN_VALUES["regime-snibbu"]),
+    ).toBeGreaterThanOrEqual(CONTRAST_REQUIREMENT_MINIMUMS["aaa-text"]);
   });
 });

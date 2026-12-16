@@ -1,7 +1,7 @@
 // File: apps/web/src/components/ui/button.tsx
-// Purpose: Button and IconButton primitives (passdown 2.3 and 2.5). Primary is a gold fill with ink text (9.0:1,
-// gold desktop pass of 2026-12-15), contrast is an ink fill with gold text (11.3:1) for buttons that sit on the
-// gold top bar, secondary is white with an ink-muted border, ghost is accent (bronze) text. Buttons are 44px tall
+// Purpose: Button and IconButton primitives (passdown 2.3 and 2.5). Primary is a Snibbu gold fill with gold-ink
+// text (12.35:1) and a soft gold glow, contrast is an outlined gold button for a second call to action, secondary
+// is a dark surface with an ink-muted border, ghost is gold accent text. Buttons are 44px tall
 // on touch layouts and 36px from the md breakpoint up. Loading keeps the label so the width never jumps.
 
 import { LoaderCircle, type LucideIcon } from "lucide-react";
@@ -30,16 +30,16 @@ export interface ButtonProps
 }
 
 const VARIANT_CLASS_NAMES: Readonly<Record<ButtonVariant, string>> = {
-  primary: "border border-gold-600 bg-gold-400 text-gold-ink hover:bg-gold-300",
-  // On the gold top bar a gold button would disappear, so the bar's call to action is ink with gold text.
-  contrast: "border border-gold-ink bg-gold-ink text-gold-300 hover:bg-gold-ink-soft",
-  secondary: "border border-ink-muted bg-surface text-ink hover:bg-canvas",
-  ghost: "border border-transparent bg-transparent text-accent hover:bg-canvas",
+  primary: "border border-gold-600 bg-accent text-gold-ink shadow-glow hover:bg-gold-200",
+  // Outlined gold for calls to action that sit beside a primary one, such as Connect wallet in the top bar.
+  contrast: "border border-accent bg-transparent text-accent hover:bg-accent hover:text-gold-ink",
+  secondary: "border border-ink-muted bg-surface text-ink hover:bg-surface-raised",
+  ghost: "border border-transparent bg-transparent text-accent hover:bg-surface-raised",
 };
 
 /** Disabled styling is shared by every variant so a disabled control never looks pressable. */
 const DISABLED_CLASS_NAMES =
-  "disabled:cursor-not-allowed disabled:border-hairline disabled:bg-canvas disabled:text-ink-muted";
+  "disabled:cursor-not-allowed disabled:border-hairline disabled:bg-surface-raised disabled:text-ink-muted disabled:shadow-none";
 
 const SIZE_CLASS_NAMES: Readonly<Record<ButtonSize, string>> = {
   default: "h-11 px-4 md:h-9",

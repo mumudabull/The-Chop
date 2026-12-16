@@ -23,17 +23,17 @@ export function ChopIndexCard({ headline, baskets }: ChopIndexCardProps) {
   return (
     <section
       aria-labelledby="phone-chop-index-title"
-      className="relative flex items-center gap-4 overflow-hidden rounded-phone-card border-[1.5px] border-gold-line bg-white p-4 shadow-phone-card"
+      className="relative flex items-center gap-4 overflow-hidden rounded-phone-card border-[1.5px] border-gold-line bg-surface p-4 shadow-phone-card"
     >
       <ChopGradeChip grade={headline.grade} size="tile" />
       <div className="flex min-w-0 flex-1 flex-col">
         <h2
           id="phone-chop-index-title"
-          className="text-phone-meta font-black tracking-wide text-gold-muted uppercase"
+          className="text-phone-meta font-black tracking-wide text-ink-muted uppercase"
         >
           {PHONE_BOARD_COPY.chopIndexKicker}
         </h2>
-        <p className="text-phone-section font-black text-gold-ink">
+        <p className="text-phone-section font-black text-ink">
           {gradeDefinition === null || headline.score === null ? (
             CHOP_INDEX_COPY.marketUnavailable
           ) : (
@@ -43,7 +43,7 @@ export function ChopIndexCard({ headline, baskets }: ChopIndexCardProps) {
             </>
           )}
         </p>
-        <p className="text-phone-meta font-bold text-gold-muted">
+        <p className="text-phone-meta font-bold text-ink-muted">
           {missingSymbols.length > 0 && headline.score === null
             ? `${PHONE_BOARD_COPY.chopIndexWaiting} ${missingSymbols.join(", ")}`
             : PHONE_BOARD_COPY.chopIndexBasket}
@@ -54,7 +54,7 @@ export function ChopIndexCard({ headline, baskets }: ChopIndexCardProps) {
         alt=""
         width={56}
         height={56}
-        className="size-14 shrink-0 rounded-full border-2 border-white object-cover shadow-phone-pill"
+        className="size-14 shrink-0 rounded-full border-2 border-gold-line object-cover shadow-phone-pill"
       />
     </section>
   );

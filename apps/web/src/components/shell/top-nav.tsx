@@ -1,12 +1,11 @@
 "use client";
 
 // File: apps/web/src/components/shell/top-nav.tsx
-// Purpose: sticky top bar for every page (passdown 2.2). From 1024px wide it is the gold desktop bar (gold
-// desktop pass of 2026-12-15, modelled on imperial.trade's header: brand at the left, the destinations as a
-// row of links, account and status at the right): Snibbu's avatar and wordmark, the five live destinations
+// Purpose: sticky top bar for every page (passdown 2.2). From 1024px wide it is a floating dark-glass bar inside
+// the page gutters (snibbu.fun pass of 2026-12-16): Snibbu's avatar and wordmark, the five live destinations
 // (Board, Trade, Portfolio, Rewards, Transparency), Earn greyed out as coming soon, then the points pill
 // (signed in only), the DataChip and the account control. The current destination carries
-// aria-current="page" and a pale gold pill. Below 1024px the header holds the gold PhoneTopBar instead, and
+// aria-current="page" and a gold pill with gold-ink text. Below 1024px the header holds the gold PhoneTopBar instead, and
 // the destinations move to the BottomTabBar and the menu sheet.
 
 import Link from "next/link";
@@ -28,21 +27,19 @@ import { PointsPill } from "./points-pill";
 export function TopNav() {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-30">
+    <header className="sticky top-0 z-30 lg:top-3 lg:px-6">
       <PhoneTopBar className="lg:hidden" />
-      {/* Flat gold with a darker gold rule under it; ink text on gold-400 is 9.0:1, the soft ink 6.29:1. */}
-      <div className="hidden h-16 items-center gap-6 border-b border-gold-600 bg-gold-400 px-6 lg:flex">
-        <Link
-          href="/"
-          className="flex shrink-0 items-center gap-2.5 rounded-full text-gold-ink focus-visible:outline-gold-ink"
-        >
-          {/* White tile behind the avatar so Snibbu's sand shell does not melt into the gold. */}
-          <span className="flex size-10 items-center justify-center rounded-[0.75rem] bg-white">
+      {/* Floating dark-glass bar inside the page gutters, as on snibbu.fun. Paper text on the glass is 16:1+. */}
+      <div className="chop-glass-bar mx-auto hidden h-16 max-w-[90rem] items-center gap-6 rounded-full border border-gold-line pr-2.5 pl-3 lg:flex">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-full pr-2 text-ink">
+          <span className="flex size-10 items-center justify-center overflow-hidden rounded-full border border-gold-line bg-surface-raised">
             <SnibbuAvatar size={32} isDecorative />
           </span>
           <span className="flex flex-col leading-none">
-            <span className="text-heading font-bold">{SHELL_COPY.wordmark}</span>
-            <span className="text-caption text-gold-ink-soft">{SHELL_COPY.wordmarkByline}</span>
+            <span className="font-[family-name:var(--font-display)] text-heading font-extrabold tracking-tight">
+              {SHELL_COPY.wordmark}
+            </span>
+            <span className="text-caption text-ink-muted">{SHELL_COPY.wordmarkByline}</span>
           </span>
         </Link>
 
@@ -56,10 +53,10 @@ export function TopNav() {
                     href={destination.href}
                     aria-current={isActive ? "page" : undefined}
                     className={joinClassNames(
-                      "flex h-9 items-center rounded-full px-3 text-body font-medium transition-colors duration-150 focus-visible:outline-gold-ink",
+                      "flex h-9 items-center rounded-full px-3.5 text-body font-medium transition-colors duration-150",
                       isActive
-                        ? "bg-gold-50 text-gold-ink"
-                        : "text-gold-ink-soft hover:bg-gold-300 hover:text-gold-ink",
+                        ? "bg-accent text-gold-ink"
+                        : "text-ink-muted hover:bg-surface-raised hover:text-ink",
                     )}
                   >
                     {destination.label}
@@ -80,7 +77,7 @@ export function TopNav() {
               only and Rewards in the row stays the way to the points. */}
           <PointsPill className="hidden 2xl:inline-flex" />
           <DataChip variant="bar" />
-          <AccountControl placement="top-bar" className="flex" connectButtonVariant="contrast" />
+          <AccountControl placement="top-bar" className="flex" connectButtonVariant="primary" />
         </div>
       </div>
     </header>

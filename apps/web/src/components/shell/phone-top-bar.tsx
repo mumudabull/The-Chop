@@ -31,7 +31,7 @@ function AppIcon() {
     <Link
       href="/"
       aria-label={PHONE_SHELL_COPY.homeLink}
-      className="relative flex size-[3.25rem] shrink-0 items-center justify-center rounded-phone-pill bg-white shadow-phone-pill"
+      className="relative flex size-[3.25rem] shrink-0 items-center justify-center rounded-phone-pill bg-surface shadow-phone-pill"
     >
       <Image
         src={SNIBBU_ART.snibbuPfp.image}
@@ -43,7 +43,7 @@ function AppIcon() {
       />
       <span
         aria-hidden="true"
-        className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border-[1.5px] border-gold-ink bg-white px-1.5 text-phone-tag font-black text-gold-ink uppercase"
+        className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full border-[1.5px] border-gold-600 bg-accent px-1.5 text-phone-tag font-black text-gold-ink uppercase"
       >
         {PHONE_SHELL_COPY.betaTag}
       </span>
@@ -84,17 +84,17 @@ function BalancePill({ isSignedIn, balances }: BalancePillProps) {
   const { visibleText, accessibleText } = balanceTexts(isSignedIn, balances);
   return (
     <p
-      className="flex h-11 shrink-0 items-center gap-1.5 rounded-phone-pill bg-white pr-3 pl-2 text-gold-ink shadow-phone-pill"
+      className="flex h-11 shrink-0 items-center gap-1.5 rounded-phone-pill bg-surface pr-3 pl-2 text-ink shadow-phone-pill"
       data-testid="phone-balance-pill"
     >
       <span
         aria-hidden="true"
-        className="flex size-6 items-center justify-center rounded-full border-[1.5px] border-gold-600 bg-gold-300"
+        className="flex size-6 items-center justify-center rounded-full border-[1.5px] border-gold-600 bg-gold-300 text-gold-ink"
       >
         <Coins className="size-3.5" strokeWidth={2.2} />
       </span>
       <span aria-hidden="true" className="flex flex-col leading-none">
-        <span className="text-phone-tag font-black text-gold-muted max-[389px]:hidden">
+        <span className="text-phone-tag font-black text-ink-muted max-[389px]:hidden">
           {PHONE_SHELL_COPY.balanceKicker}
         </span>
         <span className="text-phone-meta font-black tabular-nums">{visibleText}</span>
@@ -145,7 +145,7 @@ export function PhoneTopBar({ className }: PhoneTopBarProps) {
   };
 
   return (
-    <div className={joinClassNames("phone-gold-bar border-b-2 border-gold-600", className)}>
+    <div className={joinClassNames("phone-gold-bar border-b border-gold-line", className)}>
       {/* Content matches the phone layout's 560px column, so tablets see the bar aligned with the cards. */}
       <div className="mx-auto flex h-[4.25rem] w-full max-w-[35rem] items-center gap-2 px-4 max-[389px]:gap-1.5 max-[389px]:px-3">
         <AppIcon />
@@ -159,7 +159,7 @@ export function PhoneTopBar({ className }: PhoneTopBarProps) {
             aria-haspopup="dialog"
             data-testid="phone-avatar-button"
             onClick={handleAvatarPress}
-            className="relative size-12 shrink-0 rounded-full border-[2.5px] border-white bg-white shadow-phone-pill"
+            className="relative size-12 shrink-0 rounded-full border-[2.5px] border-gold-line bg-surface shadow-phone-pill"
           >
             <Image
               src={SNIBBU_ART.snibbuPfp.image}
@@ -171,7 +171,7 @@ export function PhoneTopBar({ className }: PhoneTopBarProps) {
             {signedInWallet !== null ? (
               <span
                 aria-hidden="true"
-                className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-white bg-gold-online"
+                className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-gold-line bg-gold-online"
               />
             ) : null}
           </button>

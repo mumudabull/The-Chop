@@ -1,16 +1,14 @@
 /*
  * File: apps/web/src/app/globals.css
- * Purpose: Tailwind CSS v4 entry point and The Chop design tokens. Colours started as plan section 4.3 (light,
- * minimal, one accent, low-saturation regime colours); the gold desktop pass of 2026-12-15 (matthew: "imagine
- * imperial.trade's desktop UX with a gold/yellow scheme") warms the neutrals toward cream, moves the accent from
- * slate blue to bronze, and gives the desktop a gold top bar, so both layouts share one gold brand. Type scale, spacing, radius, breakpoints
- * and motion follow UX/UI passdown v2 sections 2.3 and 2.7. Each Tailwind namespace that the design
- * constrains is reset first, so only the tokens below exist and off-system values fail to resolve.
+ * Purpose: Tailwind CSS v4 entry point and The Chop design tokens. The snibbu.fun pass of 2026-12-16 moves
+ * The Chop onto the snibbu.fun brand so the two read as one product: a warm near-black canvas, paper text,
+ * Snibbu gold as the single accent, Bricolage Grotesque for display type and Geist for interface text and
+ * numbers. Every role keeps its token name, so components restyle through the tokens; the measured contrast
+ * table lives in src/dev/design-token-contrast.ts and CI fails if a pair drops below its WCAG level.
  *
- * Phone shell (under 1024px): the "gold game-app" design brief of 2026-12-15 replaces the light minimal
- * look for the phone shell only (gold bar and tab bar, cream page, Nunito, chunky offset shadows). Its
- * tokens carry a gold- or phone- prefix and are only used by components that render below 1024px, so the
- * desktop layout keeps the section 4.3 palette unchanged. White text never sits on gold.
+ * Gold fills (primary buttons, the raised Trade button, the promo card, grade A) always carry gold-ink text;
+ * paper text never sits on gold. Each Tailwind namespace that the design constrains is reset first, so only
+ * the tokens below exist and off-system values fail to resolve.
  */
 
 @import "tailwindcss";
@@ -24,27 +22,26 @@
 
   --color-white: #ffffff;
 
-  /* Neutrals, warmed toward the gold palette (gold desktop pass of 2026-12-15). */
-  --color-canvas: #fdf9ee; /* page background, pale cream */
-  --color-surface: #ffffff; /* cards, tables, panels */
-  --color-hairline: #f0e3bd; /* decorative dividers and card borders only, never a control border */
-  --color-ink: #2a1e00; /* primary text, warm near-black (same as gold-ink) */
-  --color-ink-muted: #6b5418; /* secondary text and every interactive control border (7.23:1 on white) */
+  /* Surfaces, darkest to lightest, and the warm paper text that sits on all of them. */
+  --color-canvas: #0a0907; /* page background */
+  --color-surface: #15120d; /* cards, tables, panels */
+  --color-surface-raised: #1f1b14; /* hovered rows, inset wells, sheets above cards */
+  --color-hairline: #2e271b; /* decorative dividers and card borders only, never a control border */
+  --color-ink: #f4efe3; /* primary text (17.35:1 on canvas) */
+  --color-ink-muted: #b0a68f; /* secondary text and every interactive control border (7.74:1 on surface) */
 
-  /* Single interactive accent: bronze, for links, focus rings, selected states and active underlines. Primary
-     buttons are gold with ink text instead (components/ui/button.tsx). */
-  --color-accent: #8a6200;
+  /* Single interactive accent: Snibbu gold, for links, focus rings, selected states and active indicators. */
+  --color-accent: #ffd21a;
 
-  /* Regime colours: Snibbu (crab range), Mumu (up), Bobo (down), Dodo (shock day). Descriptive only:
-     never used on buttons, Long/Short, PnL or warnings. */
-  --color-regime-snibbu: #c8a97e;
-  --color-regime-mumu: #4d7c5a;
-  --color-regime-bobo: #a0524d;
-  --color-regime-dodo: #57606a;
+  /* Regime colours: Snibbu (crab range), Mumu (up), Bobo (down), Dodo (shock day), lifted for the dark
+     canvas so each reads as text on a card. Descriptive only: never used on buttons, Long/Short, PnL or
+     warnings. As fills they carry gold-ink text. */
+  --color-regime-snibbu: #d8b98a;
+  --color-regime-mumu: #5ec488;
+  --color-regime-bobo: #f08a80;
+  --color-regime-dodo: #a3acb6;
 
-  /* Phone shell gold palette (design brief section 1). Measured contrast (src/dev/design-token-contrast.ts):
-     gold-ink on gold-400 9.0:1, gold-ink-soft on the bar's darker end (gold-500) 5.32:1, gold-muted on
-     cream 6.68:1. Gold lines are decorative borders only. */
+  /* Gold scale for fills and glows. Text on any gold fill is gold-ink (9.85:1 on gold-400). */
   --color-gold-50: #fff8e1;
   --color-gold-100: #ffefb8;
   --color-gold-200: #ffe07a;
@@ -53,17 +50,19 @@
   --color-gold-500: #e0a800;
   --color-gold-600: #b98500;
   --color-gold-700: #8a6200;
-  --color-gold-cream: #fff6d6; /* phone page background */
-  --color-gold-line: #ebcb6b; /* card borders */
-  --color-gold-line-soft: #f3de9c; /* row dividers */
-  --color-gold-ink: #2a1e00; /* all primary text and icons on the phone shell */
-  --color-gold-ink-soft: #4a3700; /* inactive tab labels, secondary text on gold */
-  --color-gold-muted: #6b5418; /* sublines and meta */
-  --color-gold-online: #2f8f4e; /* the connected-wallet dot on the avatar, always paired with a text label */
+  --color-gold-line: #3b311d; /* warm card borders on the dark shell */
+  --color-gold-line-soft: #282216; /* row dividers */
+  --color-gold-ink: #1f1600; /* text and icons on gold fills */
+  --color-gold-ink-soft: #4a3700; /* secondary text on gold fills */
+  --color-gold-online: #3ddc84; /* the connected-wallet dot, always paired with a text label */
 
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  /* Phone shell face (design brief: Nunito 700/800/900); Inter stays the fallback. */
-  --font-phone: "Nunito Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Display face for headings, numbers that headline a card, and the wordmark (snibbu.fun's Bricolage). */
+  --font-display:
+    "Bricolage Grotesque Variable", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  /* The phone shell shares the interface face so both layouts read as one product. */
+  --font-phone: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
 
   /*
    * Type scale (passdown 2.3). Sentence case only; no uppercase tracked headings. Nothing renders below
@@ -134,12 +133,14 @@
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
   --text-shadow-*: initial;
-  /* Phone shell only: the brief's "chunky game" depth, a hard offset plus a soft drop. */
-  --shadow-phone-pill: 0 2px 0 rgb(138 98 0 / 0.35), 0 4px 10px rgb(138 98 0 / 0.18);
-  --shadow-phone-card: 0 2px 0 rgb(185 133 0 / 0.25), 0 10px 28px rgb(138 98 0 / 0.16);
-  --shadow-phone-button: inset 0 -3px 0 rgb(0 0 0 / 0.14), 0 3px 0 rgb(138 98 0 / 0.35);
-  /* Regime badge frame: a 2px white ring inside a 1.5px gold line. */
-  --shadow-phone-badge: 0 0 0 2px #ffffff, 0 0 0 3.5px #ebcb6b;
+  /* Depth on the dark canvas: a soft black drop plus a hairline of light on the top edge. */
+  --shadow-card: 0 1px 0 rgb(244 239 227 / 0.04) inset, 0 18px 40px -18px rgb(0 0 0 / 0.7);
+  --shadow-glow: 0 0 0 1px rgb(255 210 26 / 0.18), 0 20px 60px -20px rgb(255 210 26 / 0.35);
+  --shadow-phone-pill: 0 1px 0 rgb(244 239 227 / 0.06) inset, 0 6px 16px -6px rgb(0 0 0 / 0.7);
+  --shadow-phone-card: 0 1px 0 rgb(244 239 227 / 0.05) inset, 0 18px 40px -18px rgb(0 0 0 / 0.75);
+  --shadow-phone-button: inset 0 -3px 0 rgb(0 0 0 / 0.18), 0 8px 24px -10px rgb(255 210 26 / 0.55);
+  /* Regime badge frame: a 2px canvas ring inside a 1.5px gold line. */
+  --shadow-phone-badge: 0 0 0 2px #15120d, 0 0 0 3.5px #ffd21a;
 
   /* Breakpoints (passdown 2.7): layout switches at 768, 1024 and 1280; 1440 is the design target. */
   --breakpoint-*: initial;
@@ -148,8 +149,20 @@
   --breakpoint-xl: 80rem;
   --breakpoint-2xl: 90rem;
 
-  /* Motion: the only animated value change is a 120ms hairline tint (passdown 2.3). */
+  /* Motion: value changes flash a 120ms hairline tint (passdown 2.3); entrances rise in over 600ms. */
   --animate-value-flash: value-flash 120ms linear;
+  --animate-rise-in: rise-in 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 
   @keyframes value-flash {
     from {
@@ -171,11 +184,30 @@
 
   html {
     background-color: var(--color-canvas);
+    /* Two low gold glows, as on snibbu.fun, fixed so they stay put while the page scrolls. */
+    background-image:
+      radial-gradient(60rem 36rem at 85% -12%, rgb(255 210 26 / 0.1), transparent 70%),
+      radial-gradient(46rem 32rem at -10% 55%, rgb(255 138 31 / 0.06), transparent 70%);
+    background-attachment: fixed;
     color: var(--color-ink);
+    color-scheme: dark;
     font-family: var(--font-sans);
     /* Tabular numerals app-wide so prices, scores and sizes align in columns and do not jitter on update. */
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* Headings use the display face, tightened the way snibbu.fun sets it. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background-color: rgb(255 210 26 / 0.35);
+    color: var(--color-ink);
   }
 
   /* While a modal dialog or bottom sheet is open, the page behind it must not scroll. */
@@ -186,25 +218,6 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-  }
-
-  /*
-   * Phone shell page (under 1024px): cream with two soft radial tints, Nunito, and an ink focus ring
-   * (slate blue reads poorly against gold). The desktop layout keeps the section 4.3 canvas and Inter.
-   */
-  @media (width < 64rem) {
-    html {
-      background-color: var(--color-gold-cream);
-      background-image:
-        radial-gradient(40rem 26rem at 110% -10%, rgb(255 224 122 / 0.55), transparent 70%),
-        radial-gradient(34rem 24rem at -20% 60%, rgb(255 239 184 / 0.7), transparent 70%);
-      background-attachment: fixed;
-      font-family: var(--font-phone);
-    }
-
-    :focus-visible {
-      outline-color: var(--color-gold-ink);
-    }
   }
 
   /* Every animation and transition is removed for people who ask for reduced motion. */
@@ -225,27 +238,29 @@
    * desktop layout, the chart, the order ticket or the positions table.
    */
 
-  /* Top bar and tab bar: gold gradient with a white gloss over the top half. */
+  /* Top bar and tab bar: dark glass over the page, with a gold hairline on the inner edge. */
   .phone-gold-bar {
     position: relative;
     isolation: isolate;
-    background-image: linear-gradient(180deg, #f7c316, #e8ae00);
+    background-color: rgb(10 9 7 / 0.82);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
   }
 
-  .phone-gold-bar::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 55%;
-    z-index: -1;
-    pointer-events: none;
-    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0));
+  /* Desktop top bar: the same glass, floating inside the page gutters like snibbu.fun's header. */
+  .chop-glass-bar {
+    background-color: rgb(14 12 9 / 0.72);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow:
+      inset 0 1px 0 rgb(244 239 227 / 0.06),
+      0 18px 50px -20px rgb(0 0 0 / 0.7);
   }
 
-  /* Primary action on the phone shell, for example Connect wallet. Ink text on gold, about 10:1. */
+  /* Primary action on the phone shell, for example Connect wallet. Gold-ink text on gold, about 10:1. */
   .phone-gold-button {
-    background-image: linear-gradient(180deg, #ffd23f, #f2b705);
-    border: 2px solid var(--color-gold-700);
+    background-image: linear-gradient(180deg, #ffe07a, #ffd21a 45%, #f2b705);
+    border: 1px solid var(--color-gold-600);
     box-shadow: var(--shadow-phone-button);
     color: var(--color-gold-ink);
   }
@@ -253,38 +268,43 @@
   .phone-gold-button:active {
     transform: translateY(1px);
     box-shadow:
-      inset 0 -2px 0 rgb(0 0 0 / 0.14),
-      0 2px 0 rgb(138 98 0 / 0.35);
+      inset 0 -2px 0 rgb(0 0 0 / 0.18),
+      0 4px 14px -8px rgb(255 210 26 / 0.55);
   }
 
-  /* Raised centre Trade button: brown so the main tab never reads as a green "buy" call. */
+  /* Raised centre Trade button: a gold coin with a gold-ink glyph, never green, so it never reads as "buy". */
   .phone-trade-button {
-    background-image: radial-gradient(circle at 50% 30%, #5a4300, #2a1e00 78%);
-    color: var(--color-gold-300);
+    background-image: radial-gradient(circle at 50% 28%, #ffe07a, #ffd21a 45%, #e0a800 100%);
+    color: var(--color-gold-ink);
   }
 
-  /* Glass card: translucent cream over the page art, with a 10px backdrop blur. */
+  /* Glass card: translucent surface over the page art, with a 12px backdrop blur. */
   .phone-glass-card {
-    background-color: rgb(255 253 244 / 0.82);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background-color: rgb(21 18 13 / 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
   /* Promo card fill. */
   .phone-promo-card {
-    background-image: linear-gradient(135deg, #ffe07a 0%, #f2b705 70%, #e0a800 100%);
+    background-image: linear-gradient(135deg, #ffe07a 0%, #ffd21a 55%, #e0a800 100%);
   }
 
-  /* Second word of the promo title: white fill with an ink outline, so it never relies on white on gold. */
+  /* Second word of the promo title: paper fill with a gold-ink outline, so it never relies on light on gold. */
   .phone-outlined-title {
-    color: #ffffff;
+    color: #fff8e1;
     -webkit-text-stroke: 1.5px var(--color-gold-ink);
     paint-order: stroke fill;
   }
 
-  /* Floating mascot bubble: cream to gold-200. */
+  /* Floating mascot bubble. */
   .phone-mascot-bubble {
-    background-image: radial-gradient(circle at 35% 30%, #fff8e1, #ffe07a 85%);
+    background-image: radial-gradient(circle at 35% 30%, #2a2418, #15120d 85%);
+  }
+
+  /* The 3D Snibbu stage: a soft gold floor glow under the model. */
+  .chop-stage-glow {
+    background-image: radial-gradient(50% 42% at 50% 62%, rgb(255 210 26 / 0.28), transparent 72%);
   }
 
   /*
@@ -314,7 +334,7 @@
     height: 1rem;
     border: 2px solid var(--color-accent);
     border-radius: 9999px;
-    background: var(--color-white);
+    background: var(--color-surface);
     cursor: pointer;
   }
 
@@ -324,7 +344,7 @@
     height: 1rem;
     border: 2px solid var(--color-accent);
     border-radius: 9999px;
-    background: var(--color-white);
+    background: var(--color-surface);
     cursor: pointer;
   }
 

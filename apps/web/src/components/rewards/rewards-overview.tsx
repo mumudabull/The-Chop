@@ -154,7 +154,7 @@ function SnibbuPointsCard() {
             {REWARDS_COPY.snibbuTitle}
           </h2>
         </div>
-        <Chip className="border-gold-600 bg-gold-50">{REWARDS_COPY.snibbuComingSoon}</Chip>
+        <Chip className="border-gold-600 bg-surface-raised">{REWARDS_COPY.snibbuComingSoon}</Chip>
       </header>
       <p className="text-body text-ink-muted">{REWARDS_COPY.snibbuDescription}</p>
       <div className="mt-auto border-t pt-4">
@@ -179,7 +179,7 @@ function ImperialRulesSection() {
             <li key={fact} className="flex items-start gap-2 text-body text-ink">
               <span
                 aria-hidden="true"
-                className="mt-2 size-1.5 shrink-0 rounded-full bg-gold-500"
+                className="mt-2 size-1.5 shrink-0 rounded-full bg-surface-raised0"
               />
               {fact}
             </li>
@@ -243,7 +243,7 @@ function EarnTeaser() {
   return (
     <section
       aria-labelledby="rewards-earn-heading"
-      className="flex flex-col gap-3 rounded-card border border-dashed border-gold-line bg-gold-50 p-6 md:flex-row md:items-center md:justify-between"
+      className="flex flex-col gap-3 rounded-card border border-dashed border-gold-line bg-surface-raised p-6 md:flex-row md:items-center md:justify-between"
     >
       <div className="flex items-start gap-3">
         <Coins

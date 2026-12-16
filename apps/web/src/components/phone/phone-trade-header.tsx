@@ -26,26 +26,26 @@ function GradeMeta({ chopResult }: { readonly chopResult: ChopMarketResult | nul
   const grade = latestDay?.grade ?? null;
   if (latestDay === null || grade === null || latestDay.score === null) {
     return (
-      <p className="text-phone-meta font-bold text-gold-muted">
+      <p className="text-phone-meta font-bold text-ink-muted">
         {CHOP_INDEX_COPY.marketUnavailable}
       </p>
     );
   }
   const gradeDefinition = getChopGradeDefinition(grade);
   return (
-    <p className="flex items-center gap-2 text-phone-meta font-extrabold text-gold-ink">
+    <p className="flex items-center gap-2 text-phone-meta font-extrabold text-ink">
       <RegimePortrait regime={latestDay.regime} size={22} />
       <span
         className={joinClassNames(
-          "inline-flex h-6 items-center gap-1 rounded-phone-chip border-[1.5px] border-gold-ink px-2 font-black",
-          grade === "A" ? "bg-regime-snibbu" : "bg-white",
+          "inline-flex h-6 items-center gap-1 rounded-phone-chip border-[1.5px] border-gold-line px-2 font-black",
+          grade === "A" ? "bg-regime-snibbu text-gold-ink" : "bg-surface text-ink",
         )}
       >
         <span className="sr-only">CHOP grade </span>
         {gradeDefinition.letter}
         <NumberText value={latestDay.score} minimumFractionDigits={1} />
       </span>
-      <span className="text-gold-muted">{gradeDefinition.name}</span>
+      <span className="text-ink-muted">{gradeDefinition.name}</span>
     </p>
   );
 }
@@ -56,14 +56,14 @@ export function PhoneTradeHeader({ symbol, chopResult }: PhoneTradeHeaderProps) 
       <Link
         href="/"
         aria-label={PHONE_SHELL_COPY.backToBoard}
-        className="flex size-10 shrink-0 items-center justify-center rounded-phone-pill border-[1.5px] border-gold-line bg-white text-gold-ink shadow-phone-pill"
+        className="flex size-10 shrink-0 items-center justify-center rounded-phone-pill border-[1.5px] border-gold-line bg-surface text-ink shadow-phone-pill"
       >
         <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={2.2} />
       </Link>
       <div className="flex min-w-0 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-phone-symbol font-black text-gold-ink">{symbol}</h1>
-          <span className="inline-flex h-6 items-center gap-1 rounded-phone-chip border-[1.5px] border-gold-line bg-gold-50 px-2 text-phone-meta font-extrabold text-gold-muted">
+          <h1 className="text-phone-symbol font-black text-ink">{symbol}</h1>
+          <span className="inline-flex h-6 items-center gap-1 rounded-phone-chip border-[1.5px] border-gold-line bg-surface-raised px-2 text-phone-meta font-extrabold text-ink-muted">
             <Construction aria-hidden="true" className="size-3.5" strokeWidth={2.2} />
             {PLACEHOLDER_COPY.notBuiltYet}
           </span>

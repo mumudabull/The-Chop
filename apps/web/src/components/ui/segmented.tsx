@@ -58,7 +58,7 @@ export function Segmented<OptionValue extends string>({
                 "relative flex h-10 cursor-pointer items-center justify-center rounded-chip px-3 text-body font-medium transition-colors duration-150 md:h-8",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-solid",
                 "has-[:disabled]:cursor-not-allowed has-[:disabled]:text-ink-muted",
-                isSelected ? "bg-accent text-white" : "text-ink hover:bg-canvas",
+                isSelected ? "bg-accent text-gold-ink" : "text-ink hover:bg-canvas",
               )}
             >
               <input

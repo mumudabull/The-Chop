@@ -24,6 +24,9 @@ export type PrimaryRoutePath = "/" | "/trade" | "/portfolio" | "/rewards" | "/tr
 /** Anchor of the market list on the Board's phone layout; the phone Markets tab and Explore markets link there. */
 export const BOARD_MARKETS_ANCHOR = "markets";
 
+/** id of the desktop CHOP Index section on the Board, the target of the hero's first action. */
+export const BOARD_CHOP_INDEX_ANCHOR = "chop-index";
+
 /** Anchor of the regime explainer on the Board; the promo card and the floating mascot link there. */
 export const BOARD_REGIMES_ANCHOR = "regimes";
 

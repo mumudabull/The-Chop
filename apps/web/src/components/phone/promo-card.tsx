@@ -21,11 +21,11 @@ export function PromoCard() {
         <span className="self-start rounded-full bg-gold-ink px-2 py-0.5 text-phone-tag font-black text-gold-300 uppercase">
           {PHONE_BOARD_COPY.promoTag}
         </span>
-        <span className="text-phone-promo font-black text-gold-ink uppercase">
+        <span className="font-[family-name:var(--font-display)] text-phone-promo font-extrabold tracking-tight text-gold-ink uppercase">
           {PHONE_BOARD_COPY.promoTitleFirstWord}{" "}
           <span className="phone-outlined-title">{PHONE_BOARD_COPY.promoTitleSecondWord}</span>
         </span>
-        <span className="text-phone-meta font-extrabold text-gold-ink-soft">
+        <span className="text-phone-meta font-bold text-gold-ink-soft">
           {PHONE_BOARD_COPY.promoDescription}
         </span>
       </div>

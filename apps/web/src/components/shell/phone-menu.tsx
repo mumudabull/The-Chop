@@ -43,7 +43,7 @@ export function PhoneMenu({ className }: PhoneMenuProps) {
         onClick={() => {
           setIsOpen(true);
         }}
-        className="flex size-11 items-center justify-center rounded-phone-pill bg-white text-gold-ink shadow-phone-pill"
+        className="flex size-11 items-center justify-center rounded-phone-pill bg-surface text-ink shadow-phone-pill"
       >
         <Menu aria-hidden="true" className="size-5" strokeWidth={2.2} />
       </button>

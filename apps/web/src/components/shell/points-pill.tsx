@@ -62,22 +62,22 @@ export function PointsPill({ className }: PointsPillProps) {
       aria-label={`${POINTS_PILL_COPY.linkLabel}. ${imperial.accessibleText}. ${POINTS_PILL_COPY.snibbuAccessible}.`}
       data-testid="points-pill"
       className={joinClassNames(
-        "h-9 items-center gap-3 rounded-full border border-gold-600 bg-gold-50 px-3 text-caption text-gold-ink transition-colors duration-150 hover:bg-white",
+        "h-9 items-center gap-3 rounded-full border border-gold-600 bg-surface-raised px-3 text-caption text-ink transition-colors duration-150 hover:bg-surface-raised",
         className,
       )}
     >
       <span className="inline-flex items-center gap-1.5">
         <Sparkles aria-hidden="true" className="size-3.5" strokeWidth={2} />
-        <span className="text-gold-muted">{POINTS_PILL_COPY.imperialShortLabel}</span>
+        <span className="text-ink-muted">{POINTS_PILL_COPY.imperialShortLabel}</span>
         <span className="font-semibold" data-testid="points-pill-imperial">
           {imperial.visibleText}
         </span>
-        <span className="text-gold-muted">{POINTS_PILL_COPY.pointsUnit}</span>
+        <span className="text-ink-muted">{POINTS_PILL_COPY.pointsUnit}</span>
       </span>
       <span aria-hidden="true" className="h-4 w-px bg-gold-line" />
       <span className="inline-flex items-center gap-1.5">
         <Shell aria-hidden="true" className="size-3.5" strokeWidth={2} />
-        <span className="text-gold-muted">{POINTS_PILL_COPY.snibbuShortLabel}</span>
+        <span className="text-ink-muted">{POINTS_PILL_COPY.snibbuShortLabel}</span>
         <span className="font-semibold">{POINTS_PILL_COPY.snibbuNotLive}</span>
       </span>
     </Link>

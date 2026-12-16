@@ -35,7 +35,7 @@ export function ChopGradeScale() {
                 key={band.letter}
                 style={{ width: `${String(band.maximumScore - band.minimumScore)}%` }}
                 className={joinClassNames(
-                  band.letter === "A" ? "bg-regime-snibbu" : "bg-canvas",
+                  band.letter === "A" ? "bg-regime-snibbu" : "bg-surface-raised",
                   bandIndex > 0 ? "border-l border-ink-muted" : null,
                 )}
               />

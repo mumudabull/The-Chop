@@ -71,8 +71,12 @@ const PRODUCTION_PAGE_EXTENSIONS = ["tsx", "ts"];
 export default function createNextConfig(phase: string): NextConfig {
   const isDevelopmentServer = phase === PHASE_DEVELOPMENT_SERVER;
   validateChopApiBaseUrl(process.env.NEXT_PUBLIC_CHOP_API_URL, phase === PHASE_PRODUCTION_BUILD);
+  const basePath = resolveBasePath(process.env["CHOP_WEB_BASE_PATH"]);
   return {
-    basePath: resolveBasePath(process.env["CHOP_WEB_BASE_PATH"]),
+    basePath,
+    // Files fetched by hand from public/ (the 3D model) need the base path; next/link and next/image add it
+    // on their own.
+    env: { NEXT_PUBLIC_CHOP_WEB_BASE_PATH: basePath },
     reactStrictMode: true,
     poweredByHeader: false,
     // The dev-only route indicator sits in the bottom-left corner on top of the phone tab bar and blocks

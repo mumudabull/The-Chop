@@ -46,7 +46,7 @@ export function RegimePortrait({
       // Inline size: next/image keeps the source aspect ratio otherwise, and the circle needs a square box.
       style={{ width: size, height: size }}
       className={joinClassNames(
-        "shrink-0 rounded-full bg-white object-cover shadow-phone-badge",
+        "shrink-0 rounded-full bg-surface object-cover shadow-phone-badge",
         className,
       )}
     />

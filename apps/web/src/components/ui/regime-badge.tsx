@@ -17,17 +17,17 @@ const BADGE_SIZE_CLASS_NAMES: Readonly<Record<RegimeBadgeSize, string>> = {
   24: "h-6 gap-1.5 px-2",
 };
 
-/** Border and fill per regime. Full class names are written out so Tailwind's scanner emits them. */
+/** Border, fill and text per regime (sand carries gold-ink text). Full class names are written out so Tailwind's scanner emits them. */
 const REGIME_CHIP_CLASS_NAMES: Readonly<Record<RegimeLabel, string>> = {
-  snibbu: "border-regime-snibbu bg-regime-snibbu",
-  mumu: "border-regime-mumu bg-surface",
-  bobo: "border-regime-bobo bg-surface",
-  dodo: "border-regime-dodo bg-surface",
+  snibbu: "border-regime-snibbu bg-regime-snibbu text-gold-ink",
+  mumu: "border-regime-mumu bg-surface text-ink",
+  bobo: "border-regime-bobo bg-surface text-ink",
+  dodo: "border-regime-dodo bg-surface text-ink",
 };
 
-/** Dot colour per regime. On the sand chip the sand dot gets an ink outline so it stays visible. */
+/** Dot colour per regime. On the sand chip the sand dot gets a gold-ink outline so it stays visible. */
 const REGIME_DOT_CLASS_NAMES: Readonly<Record<RegimeLabel, string>> = {
-  snibbu: "bg-regime-snibbu border border-ink",
+  snibbu: "bg-regime-snibbu border border-gold-ink",
   mumu: "bg-regime-mumu",
   bobo: "bg-regime-bobo",
   dodo: "bg-regime-dodo",
@@ -73,7 +73,7 @@ export function RegimeBadge({
     <span className={joinClassNames("inline-flex items-center gap-1.5", className)}>
       <span
         className={joinClassNames(
-          "inline-flex items-center rounded-chip border text-caption font-medium whitespace-nowrap text-ink",
+          "inline-flex items-center rounded-chip border text-caption font-medium whitespace-nowrap",
           BADGE_SIZE_CLASS_NAMES[size],
           REGIME_CHIP_CLASS_NAMES[regime],
         )}

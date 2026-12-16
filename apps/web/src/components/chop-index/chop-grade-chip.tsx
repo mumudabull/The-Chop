@@ -29,10 +29,10 @@ export function ChopGradeChip({ grade, size = "chip", className }: ChopGradeChip
       <span
         aria-hidden="true"
         className={joinClassNames(
-          "inline-flex items-center justify-center border-gold-ink font-black",
+          "inline-flex items-center justify-center border-gold-line font-black",
           SIZE_CLASS_NAMES[size],
-          grade === "A" ? "bg-regime-snibbu text-gold-ink" : "bg-white text-gold-ink",
-          gradeDefinition === null ? "border-gold-line text-gold-muted" : null,
+          grade === "A" ? "bg-regime-snibbu text-gold-ink" : "bg-surface text-ink",
+          gradeDefinition === null ? "border-gold-line text-ink-muted" : null,
         )}
       >
         {gradeDefinition?.letter ?? "-"}

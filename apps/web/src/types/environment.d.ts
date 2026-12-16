@@ -7,5 +7,7 @@ declare namespace NodeJS {
   interface ProcessEnv {
     /** Browser-facing chop-api origin, for example https://api.thechop.fun. See apps/web/.env.example. */
     readonly NEXT_PUBLIC_CHOP_API_URL?: string;
+    /** The deployment base path ("" or for example "/chop"), copied from CHOP_WEB_BASE_PATH by next.config.ts. */
+    readonly NEXT_PUBLIC_CHOP_WEB_BASE_PATH?: string;
   }
 }

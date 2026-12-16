@@ -118,7 +118,7 @@ export function ConfirmButton({
           "inline-flex shrink-0 items-center justify-center gap-2 rounded-input border text-body font-medium whitespace-nowrap transition-colors duration-150",
           SIZE_CLASS_NAMES[size],
           isArmed
-            ? "border-ink bg-ink text-white"
+            ? "border-ink bg-ink text-canvas"
             : "border-ink-muted bg-surface text-ink hover:bg-canvas",
           "disabled:cursor-not-allowed disabled:border-hairline disabled:bg-canvas disabled:text-ink-muted",
           className,

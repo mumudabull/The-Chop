@@ -274,6 +274,25 @@ export const PHONE_SHELL_COPY = {
   backToBoard: "Back to the Board",
 } as const;
 
+/** Board hero (snibbu.fun pass of 2026-12-16): the 3D Snibbu beside the page heading, on both layouts. */
+export const BOARD_HERO_COPY = {
+  kicker: "by Snibbu",
+  title: "The Chop",
+  description:
+    "A trading screen where every market carries its CHOP grade and regime, so you can see what kind of market it has been before you open the ticket.",
+  chopIndexAction: "See the CHOP Index",
+  regimesAction: "How grades work",
+  highlightsLabel: "What The Chop shows",
+  highlights: [
+    {
+      title: "A to D grades",
+      description: "Every tracked market, graded daily on its last 14 days.",
+    },
+    { title: "Four regimes", description: "Snibbu, Mumu, Bobo or Dodo, with the streak so far." },
+    { title: "Signatures only", description: "Your wallet signs a message. Keys never leave it." },
+  ],
+} as const;
+
 /** Gold phone Board copy (design brief section 2: ConnectCard, PromoCard, ChopIndexCard, MarketRow). */
 export const PHONE_BOARD_COPY = {
   connectTitle: "Connect wallet",

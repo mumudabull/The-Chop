@@ -56,7 +56,7 @@ export function ToggleChip({
       className={joinClassNames(
         "inline-flex h-11 items-center rounded-chip border px-3 text-caption font-medium whitespace-nowrap transition-colors duration-150 md:h-7",
         isPressed
-          ? "border-accent bg-accent text-white"
+          ? "border-accent bg-accent text-gold-ink"
           : "border-ink-muted bg-surface text-ink hover:bg-canvas",
         "disabled:cursor-not-allowed disabled:border-hairline disabled:bg-canvas disabled:text-ink-muted",
         className,

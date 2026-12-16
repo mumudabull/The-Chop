@@ -37,7 +37,7 @@ function MarketRow({ result }: { readonly result: ChopMarketResult }) {
     <li className="border-b border-gold-line-soft last:border-b-0">
       <Link
         href={buildTradePath(market.symbol)}
-        className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-gold-50"
+        className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-surface-raised"
       >
         <span
           aria-hidden="true"
@@ -46,17 +46,17 @@ function MarketRow({ result }: { readonly result: ChopMarketResult }) {
           {market.symbol.slice(0, 1)}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-phone-body font-black text-gold-ink" data-market-symbol="">
+          <span className="text-phone-body font-black text-ink" data-market-symbol="">
             {market.symbol}
           </span>
-          <span className="line-clamp-2 text-phone-meta font-bold text-gold-muted">
+          <span className="line-clamp-2 text-phone-meta font-bold text-ink-muted">
             {result.status === "ready"
               ? (gradeDefinition?.name ?? CHOP_INDEX_COPY.marketUnavailable)
               : `${CHOP_INDEX_COPY.marketUnavailable}. ${result.reason}`}
           </span>
         </span>
         <ChopGradeChip grade={latestDay?.grade ?? null} />
-        <span className="w-10 text-right text-phone-meta font-extrabold text-gold-muted">
+        <span className="w-10 text-right text-phone-meta font-extrabold text-ink-muted">
           {latestDay !== null && latestDay.score !== null ? (
             <NumberText value={latestDay.score} minimumFractionDigits={1} />
           ) : null}
@@ -68,7 +68,7 @@ function MarketRow({ result }: { readonly result: ChopMarketResult }) {
         )}
         <ChevronRight
           aria-hidden="true"
-          className="size-4 shrink-0 text-gold-muted"
+          className="size-4 shrink-0 text-ink-muted"
           strokeWidth={2.2}
         />
       </Link>
@@ -89,10 +89,10 @@ export function PhoneMarketList({
       className="flex scroll-mt-24 flex-col gap-3"
     >
       {leadingContent}
-      <h2 id="phone-markets-heading" className="px-1 text-phone-section font-black text-gold-ink">
+      <h2 id="phone-markets-heading" className="px-1 text-phone-section font-black text-ink">
         {PHONE_BOARD_COPY.marketsHeading}
       </h2>
-      <ul className="overflow-hidden rounded-phone-card border-[1.5px] border-gold-line bg-white shadow-phone-card">
+      <ul className="overflow-hidden rounded-phone-card border-[1.5px] border-gold-line bg-surface shadow-phone-card">
         {markets.map((result) => (
           <MarketRow
             key={result.status === "ready" ? result.reading.market.symbol : result.market.symbol}
@@ -100,7 +100,7 @@ export function PhoneMarketList({
           />
         ))}
       </ul>
-      <div className="flex flex-col gap-1.5 px-1 text-phone-meta font-bold text-gold-muted">
+      <div className="flex flex-col gap-1.5 px-1 text-phone-meta font-bold text-ink-muted">
         <p>{PHONE_BOARD_COPY.gradeNote}</p>
         {/* The CHOP disclaimer (compliance-copy), set in the phone shell's muted gold for contrast on cream. */}
         <p className="flex items-start gap-1.5">
