@@ -29,7 +29,7 @@ export interface MarketStripProps {
 }
 
 const STRIP_CHIP_CLASS_NAMES =
-  "inline-flex h-11 shrink-0 snap-start items-center rounded-chip border px-3 text-body font-medium whitespace-nowrap transition-colors duration-150 md:h-8";
+  "inline-flex h-11 shrink-0 snap-start items-center rounded-chip border px-3 text-body font-medium whitespace-nowrap transition-colors duration-150 lg:h-8";
 
 function MarketChipLink({
   symbol,

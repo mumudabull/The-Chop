@@ -1,6 +1,7 @@
 // File: apps/web/src/lib/session/session-api.ts
 // Purpose: the browser side of chop-api's session routes: send a signed sign-in message and get the session back,
-// revoke a session on sign-out, and read the signed-in wallet's idle USDC. A 401 on a signed read marks the
+// revoke a session on sign-out, read the signed-in wallet's idle USDC, and read its Imperial Points for the active
+// season (Rewards screen and the desktop points pill). A 401 on a signed read marks the
 // session rejected in the memory store, which opens the re-sign sheet. Responses are validated before use.
 
 import { z } from "zod";
@@ -31,6 +32,16 @@ const balancesResponseSchema = z.object({
 });
 
 export type AccountBalances = z.infer<typeof balancesResponseSchema>;
+
+/** chop-api GET /v1/account/points: Imperial's figures, passed through unchanged. */
+const imperialPointsResponseSchema = z.object({
+  wallet: z.string(),
+  seasonName: z.string().nullable(),
+  seasonPoints: z.number().int().nonnegative(),
+  seasonPointsMicros: z.number().int().nonnegative(),
+});
+
+export type ImperialPoints = z.infer<typeof imperialPointsResponseSchema>;
 
 export interface SignedSignInMessage {
   readonly wallet: string;
@@ -113,6 +124,29 @@ export async function readAccountBalances(
     path: `/v1/account/balances?wallet=${encodeURIComponent(authorization.wallet)}`,
     bearerToken: authorization.jwt,
     responseSchema: balancesResponseSchema,
+    ...(signal === undefined ? {} : { signal }),
+  });
+  if (!result.ok && result.failure.status === 401 && SESSION_ENDED_CODES.has(result.failure.code)) {
+    sessionStore.markRejected(authorization.wallet);
+  }
+  return result;
+}
+
+/**
+ * Reads the signed-in wallet's Imperial Points for the active season. Imperial credits points weekly, so callers
+ * read once per sign-in or page visit rather than polling. Marks the session rejected on a session-ending 401.
+ */
+export async function readImperialPoints(
+  signal?: AbortSignal,
+): Promise<ChopApiResult<ImperialPoints> | null> {
+  const authorization = sessionStore.readAuthorization();
+  if (authorization === null) {
+    return null;
+  }
+  const result = await requestChopApi({
+    path: `/v1/account/points?wallet=${encodeURIComponent(authorization.wallet)}`,
+    bearerToken: authorization.jwt,
+    responseSchema: imperialPointsResponseSchema,
     ...(signal === undefined ? {} : { signal }),
   });
   if (!result.ok && result.failure.status === 401 && SESSION_ENDED_CODES.has(result.failure.code)) {

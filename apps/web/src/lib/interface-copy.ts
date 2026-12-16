@@ -160,12 +160,53 @@ export const ACCOUNT_MENU_COPY = {
   disconnect: "Disconnect",
 } as const;
 
-/** Rewards copy (2.4 d and 2.8). */
+/**
+ * Rewards copy (2.4 d and 2.8, and the gold desktop pass of 2026-12-15). Two point balances, always labelled
+ * with whose they are. Imperial facts are quoted from Imperial's Points & Referrals docs as read on 2026-12-15;
+ * the screen says so and links the source, because Imperial can change them. [Proposed] wording otherwise.
+ */
 export const REWARDS_COPY = {
   stakingPreview: "Staking opens after the new official contract is announced.",
-  shellPointsFooter:
-    "Shell Points have no promised cash value, are not a security, and are not an airdrop promise. Imperial does not award points for holding or staking $SNIBBU.",
+  snibbuPointsFooter:
+    "Snibbu Points have no promised cash value, are not a security, and are not an airdrop promise. Imperial does not award points for holding or staking $SNIBBU.",
   previewLabel: "Preview",
+  title: "Rewards",
+  introduction:
+    "Trading through The Chop can earn two kinds of points. They are kept apart: Imperial sets and credits Imperial Points, and Snibbu sets Snibbu Points.",
+  imperialOwner: "Imperial's",
+  imperialTitle: "Imperial Points",
+  imperialSignedOut: "Connect a wallet to see your Imperial Points for this season.",
+  imperialLoading: "Reading your points from Imperial",
+  imperialUnavailable: "Imperial Points could not be read right now.",
+  imperialRetry: "Try again",
+  imperialNoSeason: "No Imperial points season is live right now.",
+  imperialSeasonCaption: (seasonName: string): string => `${seasonName} total`,
+  imperialCreditNote:
+    "Imperial credits points once a week, shortly after each week closes on Sunday at 00:00 UTC, so this total moves weekly, not per trade.",
+  imperialSourceNote: "Read from Imperial for the signed-in wallet.",
+  snibbuOwner: "Snibbu's",
+  snibbuTitle: "Snibbu Points",
+  snibbuComingSoon: "Coming soon",
+  snibbuDescription:
+    "Snibbu Points will be earned by trading through The Chop. How they are earned, and how much, is not set yet. Nothing is being counted today.",
+  howImperialHeading: "How Imperial Points are earned",
+  howImperialSource:
+    "From Imperial's docs, read on 15 December 2026. Imperial can change these rules.",
+  howImperialSourceLink: "Read Imperial's rules",
+  imperialFacts: [
+    "Each week Imperial shares out a fixed pool: 15,000 points for trading and 5,000 for referrals.",
+    "Your share of the trading pool is your volume that week, times your boosts, relative to every other trader.",
+    "Volume that counts is capped at 250 times your average open interest, so churning without holding positions earns nothing extra.",
+    "Boosts add together, and the season total sets your rank.",
+  ],
+  ranksHeading: "Imperial ranks",
+  rankColumn: "Rank",
+  seasonPointsColumn: "Season points",
+  boostColumn: "Boost",
+  noBoost: "None",
+  earnHeading: "Earn",
+  earnDescription:
+    "Ways to earn Imperial Points and Snibbu Points through The Chop will be collected on one Earn page.",
 } as const;
 
 /** Labels used by data freshness and accessibility helpers. */
@@ -190,6 +231,68 @@ export const SHELL_COPY = {
   snibbuSiteLink: "snibbu.fun",
   snibbuXLink: "Snibbu on X",
   opensInNewTab: "(opens in a new tab)",
+  comingSoonTag: "Soon",
+  /** Accessible name of a greyed-out navigation entry, for example "Earn, coming soon". */
+  comingSoonLabel: (label: string): string => `${label}, coming soon`,
+  comingSoonTooltip: "Coming soon",
+} as const;
+
+/**
+ * Desktop points pill in the gold top bar (gold desktop pass of 2026-12-15). Imperial's and Snibbu's points
+ * are always named, so neither is mistaken for the other or for USDC.
+ */
+export const POINTS_PILL_COPY = {
+  linkLabel: "Your points. Open Rewards",
+  imperialShortLabel: "Imperial",
+  snibbuShortLabel: "Snibbu",
+  pointsUnit: "pts",
+  notAvailable: "--",
+  snibbuNotLive: "Soon",
+  imperialAccessible: (formattedPoints: string): string => `Imperial Points: ${formattedPoints}`,
+  imperialLoadingAccessible: "Imperial Points: loading",
+  imperialUnavailableAccessible: "Imperial Points: not available right now",
+  snibbuAccessible: "Snibbu Points: coming soon",
+} as const;
+
+/**
+ * Gold phone shell copy (design brief of 2026-12-15, section 2). [Proposed] wording beyond what the brief
+ * quotes. The balance pill names USDC so it is never mistaken for points.
+ */
+export const PHONE_SHELL_COPY = {
+  homeLink: "The Chop Beta, home",
+  betaTag: "Beta",
+  balanceKicker: "USDC",
+  balanceSignedOut: "Available USDC: connect a wallet to see it",
+  balanceLoading: "Available USDC: loading",
+  balanceUnavailable: "Available USDC: not available right now",
+  balanceValue: (formattedAmount: string): string => `Available USDC: ${formattedAmount}`,
+  avatarConnect: "Connect wallet",
+  avatarSignInAgain: "Session ended. Sign in again",
+  avatarAccount: (shortAddress: string): string => `Account ${shortAddress}, connected`,
+  accountSheetTitle: "Account",
+  mascotLink: "Meet the four regimes",
+  backToBoard: "Back to the Board",
+} as const;
+
+/** Gold phone Board copy (design brief section 2: ConnectCard, PromoCard, ChopIndexCard, MarketRow). */
+export const PHONE_BOARD_COPY = {
+  connectTitle: "Connect wallet",
+  connectDescription:
+    "Connect a wallet to see your positions and orders. The CHOP Index is free to browse.",
+  promoTag: "New",
+  promoTitleFirstWord: "Crab",
+  promoTitleSecondWord: "Season",
+  promoDescription: "Most days, markets go sideways. Meet the four regimes.",
+  chopIndexKicker: "CHOP Index",
+  chopIndexBasket: "Basket of tracked markets, daily",
+  chopIndexWaiting: "Waiting on",
+  marketsHeading: "Markets",
+  gradeNote:
+    "Grades describe how choppy the last 14 daily candles were. They are not buy or sell signals.",
+  updatedPrefix: "Updated",
+  /** Pass the regime's summary already in lower case ("sideways range"). */
+  regimeBadgeLabel: (mascotName: string, lowerCaseSummary: string): string =>
+    `${mascotName} regime, ${lowerCaseSummary}`,
 } as const;
 
 /**
@@ -330,7 +433,7 @@ export const PLACEHOLDER_COPY = {
     "Positions, open orders, history and risk guardrails will appear here after wallet sign-in is built.",
   rewardsTitle: "Rewards",
   rewardsDescription:
-    "Imperial Points and Snibbu Shell Points will appear here, kept separate. Rewards ship in preview first.",
+    "Imperial Points and Snibbu Points will appear here, kept separate. Rewards ship in preview first.",
   notFoundTitle: "Page not found",
   notFoundDescription: "This page does not exist. Check the address or go back to the Board.",
   backToBoard: "Go to the Board",

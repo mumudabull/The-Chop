@@ -21,13 +21,17 @@ export interface PageContainerProps {
   readonly className?: string;
 }
 
-/** Centred column, 16px gutters on phones and 24px from 1024px, 32px or 48px top and bottom. */
+/**
+ * Centred column, 16px gutters on phones and 24px from 1024px, 32px or 48px top and bottom. Below 1024px
+ * the gold phone shell keeps content at most 560px wide and centred (design brief section 4), so tablets
+ * get the phone layout instead of stretched cards. From 1024px the column is 1024px, or 1280px when wide.
+ */
 export function PageContainer({ children, width = "default", className }: PageContainerProps) {
   return (
     <div
       className={joinClassNames(
-        "mx-auto flex w-full flex-col gap-8 px-4 py-8 lg:gap-12 lg:px-6 lg:py-12",
-        width === "wide" ? "max-w-7xl" : "max-w-5xl",
+        "mx-auto flex w-full max-w-[35rem] flex-col gap-8 px-4 py-6 lg:gap-12 lg:px-6 lg:py-12",
+        width === "wide" ? "lg:max-w-7xl" : "lg:max-w-5xl",
         className,
       )}
     >
@@ -38,6 +42,12 @@ export function PageContainer({ children, width = "default", className }: PageCo
 
 export interface RoutePlaceholderProps {
   readonly title: string;
+  /**
+   * A header drawn below 1024px in place of the title row, for routes whose gold phone layout has its own
+   * header carrying the page heading (the trade screen's PhoneTradeHeader). The title row then shows from
+   * 1024px only, so the page always has exactly one visible heading.
+   */
+  readonly phoneHeader?: ReactNode;
   readonly description: string;
   /** Extra content under the panel, for example the risk line on trade screens. */
   readonly children?: ReactNode;
@@ -48,10 +58,23 @@ export interface RoutePlaceholderProps {
   readonly art?: SnibbuArtName;
 }
 
-export function RoutePlaceholder({ title, description, children, art }: RoutePlaceholderProps) {
+export function RoutePlaceholder({
+  title,
+  description,
+  children,
+  art,
+  phoneHeader,
+}: RoutePlaceholderProps) {
+  const hasPhoneHeader = phoneHeader !== undefined;
   return (
     <PageContainer>
-      <header className="flex flex-wrap items-center gap-3">
+      {hasPhoneHeader ? <div className="lg:hidden">{phoneHeader}</div> : null}
+      <header
+        className={joinClassNames(
+          "flex-wrap items-center gap-3",
+          hasPhoneHeader ? "hidden lg:flex" : "flex",
+        )}
+      >
         <h1 className="text-title">{title}</h1>
         <Chip icon={Construction}>{PLACEHOLDER_COPY.notBuiltYet}</Chip>
       </header>

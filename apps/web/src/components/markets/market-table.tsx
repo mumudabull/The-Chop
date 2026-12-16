@@ -1,7 +1,7 @@
 "use client";
 
 // File: apps/web/src/components/markets/market-table.tsx
-// Purpose: the All markets table from 768px wide (spec v1 3.1 "All markets tab"): Market, Category (from 1024px),
+// Purpose: the All markets table from 1024px wide (spec v1 3.1 "All markets tab"): Market, Category,
 // Mark, 24h, Funding 1h, Max lev., Status and a Trade link per row. 44px rows, numeric columns right-aligned and
 // tabular, header sticky under the 56px top bar with the one hairline it is allowed (passdown 2.3), row hover in
 // canvas. Sortable headers are buttons inside the header cells with aria-sort on the cell (spec v1 P1). Rows are
@@ -37,7 +37,7 @@ export interface MarketTableProps {
 }
 
 const HEADER_CELL_CLASS_NAMES =
-  "sticky top-14 z-10 h-9 border-b bg-surface px-3 text-caption font-medium text-ink-muted";
+  "sticky top-16 z-10 h-9 border-b bg-surface px-3 text-caption font-medium text-ink-muted";
 
 function ariaSortFor(sort: MarketSort, key: MarketSortKey): "ascending" | "descending" | "none" {
   return sort.key === key ? sort.direction : "none";

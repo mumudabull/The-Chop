@@ -1,7 +1,7 @@
 "use client";
 
 // File: apps/web/src/components/markets/market-row-list.tsx
-// Purpose: the All markets list under 768px wide (spec v1 3.1, mobile): one 64px two-line row per market, symbol,
+// Purpose: the All markets list under 1024px wide (spec v1 3.1, mobile): one 64px two-line row per market, symbol,
 // name and status on line one, mark price and 24h change on line two, and a 44px Trade link as the tap target. The
 // row itself is not a link, so scrolling never opens a market by accident. Rows are memoized and carry
 // data-market-symbol for the halt tracker.
@@ -39,7 +39,7 @@ const MarketRow = memo(function MarketRow({ market }: { readonly market: Market 
           </span>
         </div>
       </div>
-      <TradeMarketLink symbol={market.symbol} className="h-11 md:h-11" />
+      <TradeMarketLink symbol={market.symbol} className="h-11" />
     </li>
   );
 });

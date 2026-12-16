@@ -2,7 +2,7 @@
 
 // File: apps/web/src/components/markets/market-picker.tsx
 // Purpose: the "All markets" chooser opened from the MarketChip strip (passdown 2.5 MarketChip/MarketStrip "7 static
-// chips plus All markets combobox"; spec v1 3.2 market selector). A modal Dialog from 768px and a BottomSheet on
+// chips plus All markets combobox"; spec v1 3.2 market selector). A modal Dialog from 1024px and a BottomSheet on
 // phones, built on the U0 primitives, so focus is trapped, Escape closes it and focus returns to the opener. It holds
 // the same search and category chips as the Board list over every market, each a link to its trade screen with
 // mark price, 24h change and status. Arrow keys move from the search field through the results. Halt status is
@@ -196,8 +196,8 @@ export function MarketPicker({
   onRetry,
   currentSymbol,
 }: MarketPickerProps) {
-  const isMediumOrWider = useMediaQuery(MEDIA_QUERIES.medium, true);
-  const Surface = isMediumOrWider ? Dialog : BottomSheet;
+  const isWideLayout = useMediaQuery(MEDIA_QUERIES.large, true);
+  const Surface = isWideLayout ? Dialog : BottomSheet;
   return (
     <Surface
       isOpen={isOpen}

@@ -125,7 +125,7 @@ function AllMarketsSectionContent() {
   const { snapshot, retry } = useMarketList();
   const haltPausedUntilMonotonic = useHaltTracking();
   const monotonicNow = useMonotonicDisplayClock();
-  const isMediumOrWider = useMediaQuery(MEDIA_QUERIES.medium, true);
+  const isWideLayout = useMediaQuery(MEDIA_QUERIES.large, true);
   const viewerTimeZone = useViewerTimeZone();
 
   // The address seeds the filters once; after that the inputs own them and mirror them back into the address.
@@ -211,7 +211,7 @@ function AllMarketsSectionContent() {
           onValueChange={setSearch}
           inputRef={searchInputRef}
           showShortcutHint
-          className="md:max-w-sm"
+          className="lg:max-w-sm"
         />
         <MarketCategoryChips value={category} onValueChange={setCategory} counts={categoryCounts} />
       </div>
@@ -227,7 +227,7 @@ function AllMarketsSectionContent() {
         <MarketListBody
           snapshot={snapshot}
           monotonicNow={monotonicNow}
-          isMediumOrWider={isMediumOrWider}
+          isWideLayout={isWideLayout}
           selectedMarkets={selectedMarkets}
           search={search}
           isFiltered={isFiltered}
@@ -335,7 +335,7 @@ function StatusBanners({ snapshot, monotonicNow, formatEpochTime, onRetry }: Sta
 interface MarketListBodyProps {
   readonly snapshot: MarketListSnapshot;
   readonly monotonicNow: number;
-  readonly isMediumOrWider: boolean;
+  readonly isWideLayout: boolean;
   readonly selectedMarkets: ReturnType<typeof selectMarkets>;
   readonly search: string;
   readonly isFiltered: boolean;
@@ -351,7 +351,7 @@ interface MarketListBodyProps {
 function MarketListBody({
   snapshot,
   monotonicNow,
-  isMediumOrWider,
+  isWideLayout,
   selectedMarkets,
   search,
   isFiltered,
@@ -440,7 +440,7 @@ function MarketListBody({
     );
   }
 
-  return isMediumOrWider ? (
+  return isWideLayout ? (
     <MarketTable
       markets={selectedMarkets}
       sort={sort}
@@ -470,7 +470,7 @@ function MarketListSkeleton() {
   ];
   return (
     <SkeletonGroup label={MARKET_LIST_COPY.loadingLabel}>
-      <ul aria-hidden="true" className="md:hidden">
+      <ul aria-hidden="true" className="lg:hidden">
         {rowIndexes.map((rowIndex) => (
           <li
             key={rowIndex}
@@ -490,7 +490,7 @@ function MarketListSkeleton() {
           </li>
         ))}
       </ul>
-      <div aria-hidden="true" className="hidden md:block">
+      <div aria-hidden="true" className="hidden lg:block">
         <div className="grid h-9 grid-cols-[minmax(0,2fr)_repeat(6,minmax(0,1fr))_5rem] items-center gap-3 border-b px-3 text-caption font-medium text-ink-muted">
           {headerLabels.map((headerLabel) => (
             <span key={headerLabel} className="truncate">

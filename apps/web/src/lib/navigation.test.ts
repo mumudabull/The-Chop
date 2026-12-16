@@ -1,11 +1,13 @@
 // File: apps/web/src/lib/navigation.test.ts
 // Purpose: checks the shell's destination list against passdown 2.2 (order, phone tabs, menu-only
-// Transparency), the active-destination rule used for aria-current, and market symbol normalization.
+// Transparency, Earn as coming soon), the active-destination rule used for aria-current, and market symbol normalization.
 
 import { describe, expect, it } from "vitest";
 import {
   buildTradePath,
+  COMING_SOON_DESTINATIONS,
   isDestinationActive,
+  MARKETS_DESTINATION,
   normalizeMarketSymbol,
   PHONE_MENU_DESTINATIONS,
   PHONE_TAB_DESTINATIONS,
@@ -32,16 +34,39 @@ describe("primary navigation", () => {
     ]);
   });
 
-  it("puts four tabs in the phone bar and Transparency in the menu sheet", () => {
+  it("puts five tabs in the phone bar, Trade in the centre, and Transparency in the menu sheet", () => {
     expect(PHONE_TAB_DESTINATIONS.map((destination) => destination.label)).toEqual([
       "Board",
+      "Markets",
       "Trade",
       "Portfolio",
       "Rewards",
     ]);
+    expect(
+      PHONE_TAB_DESTINATIONS.filter((destination) => destination.isPhoneCenterTab === true).map(
+        (destination) => destination.label,
+      ),
+    ).toEqual(["Trade"]);
+    expect(PHONE_TAB_DESTINATIONS[2]?.label).toBe("Trade");
     expect(PHONE_MENU_DESTINATIONS.map((destination) => destination.label)).toEqual([
       "Transparency",
     ]);
+  });
+
+  it("announces Earn as coming soon, with no link and outside the live destinations", () => {
+    expect(COMING_SOON_DESTINATIONS.map((destination) => destination.label)).toEqual(["Earn"]);
+    for (const destination of COMING_SOON_DESTINATIONS) {
+      expect(destination).not.toHaveProperty("href");
+      expect(PRIMARY_NAVIGATION.map((live) => live.label)).not.toContain(destination.label);
+    }
+  });
+
+  it("keeps the Markets tab out of the desktop navigation and never marks it current", () => {
+    expect(PRIMARY_NAVIGATION).not.toContain(MARKETS_DESTINATION);
+    expect(MARKETS_DESTINATION.href).toBe("/#markets");
+    for (const pathname of ["/", "/trade/BTC", "/portfolio"]) {
+      expect(isDestinationActive(MARKETS_DESTINATION, pathname)).toBe(false);
+    }
   });
 
   it("matches the Board only on the root path", () => {

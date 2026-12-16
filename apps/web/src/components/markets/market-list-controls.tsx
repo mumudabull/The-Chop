@@ -81,7 +81,7 @@ export function MarketSearchField({
           className={joinClassNames(
             TEXT_CONTROL_CLASS_NAMES,
             // Hide the browser's own clear control; the button below is the one clear affordance.
-            "pr-20 pl-9 md:h-10 [&::-webkit-search-cancel-button]:appearance-none",
+            "pr-20 pl-9 lg:h-10 [&::-webkit-search-cancel-button]:appearance-none",
           )}
         />
         <div className="absolute top-1/2 right-1 flex -translate-y-1/2 items-center gap-1">
@@ -89,7 +89,7 @@ export function MarketSearchField({
             <kbd
               aria-hidden="true"
               title={MARKET_LIST_COPY.searchShortcutHint}
-              className="hidden rounded-chip border border-ink-muted px-1.5 text-caption text-ink-muted md:inline"
+              className="hidden rounded-chip border border-ink-muted px-1.5 text-caption text-ink-muted lg:inline"
             >
               /
             </kbd>
@@ -102,7 +102,7 @@ export function MarketSearchField({
               }}
               aria-label={MARKET_LIST_COPY.clearSearch}
               title={MARKET_LIST_COPY.clearSearch}
-              className="inline-flex size-9 items-center justify-center rounded-input text-ink-muted hover:bg-canvas hover:text-ink md:size-8"
+              className="inline-flex size-9 items-center justify-center rounded-input text-ink-muted hover:bg-canvas hover:text-ink lg:size-8"
             >
               <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
             </button>
@@ -136,7 +136,7 @@ export function MarketCategoryChips({
       aria-label={MARKET_LIST_COPY.categoryGroupLabel}
       // Scrolls sideways inside itself on phones; `relative` keeps the sr-only counts from widening the page.
       className={joinClassNames(
-        "relative -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0",
+        "relative -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0",
         className,
       )}
     >
