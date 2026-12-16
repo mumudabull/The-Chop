@@ -3,7 +3,8 @@
 // present"). At each width it follows every primary destination through the navigation a person would use
 // there (top bar from 1024px, bottom tabs and the menu sheet below), and checks: the URL and page heading,
 // aria-current on the current link, the execution and risk lines in the footer, the DataChip state, the
-// /trade redirect and symbol handling, that the page never scrolls sideways, that axe finds no serious or
+// /trade redirect and symbol handling, that Earn is shown greyed out as coming soon and is not a link (top
+// bar from 1024px, menu sheet below), that the page never scrolls sideways, that axe finds no serious or
 // critical WCAG 2.2 AA issue, and that the console stays free of errors.
 //
 // Default mode starts `next dev` with NEXT_PUBLIC_CHOP_API_URL pointing at an address nothing listens
@@ -37,11 +38,23 @@ const VIEWPORTS = [
   { name: "phone-390", width: 390, height: 844, navigation: "phone" },
 ];
 
-/** Every primary destination, the path it lands on and the heading it shows. */
+/**
+ * Every primary destination, the path it lands on and the heading it shows. The phone-only Markets tab
+ * scrolls the Board to its market list, so the Board stays the current tab (currentLabel).
+ */
 const DESTINATIONS = [
   { label: "Trade", expectedPath: "/trade/BTC", heading: "BTC", isPhoneTab: true },
   { label: "Portfolio", expectedPath: "/portfolio", heading: "Portfolio", isPhoneTab: true },
   { label: "Rewards", expectedPath: "/rewards", heading: "Rewards", isPhoneTab: true },
+  {
+    label: "Markets",
+    expectedPath: "/",
+    expectedHash: "#markets",
+    heading: "The Chop",
+    isPhoneTab: true,
+    isPhoneOnly: true,
+    currentLabel: "Board",
+  },
   {
     label: "Transparency",
     expectedPath: "/transparency",
@@ -192,9 +205,10 @@ async function checkCurrentLink(page, viewport, destination, problems) {
   }
   if (expectedCurrentCount === 1) {
     const currentText = (await currentLinks.first().textContent())?.trim();
-    if (currentText !== destination.label) {
+    const expectedCurrentLabel = destination.currentLabel ?? destination.label;
+    if (currentText !== expectedCurrentLabel) {
       problems.push(
-        `[${viewport.name}] aria-current is on "${String(currentText)}", expected "${destination.label}".`,
+        `[${viewport.name}] aria-current is on "${String(currentText)}", expected "${expectedCurrentLabel}".`,
       );
     }
   }
@@ -215,6 +229,40 @@ async function checkDataChip(page, viewport, expectedState, problems) {
     problems.push(
       `[${viewport.name}] DataChip shows "${String(await barChip.getAttribute("data-data-chip-state"))}", expected "${expectedState}".`,
     );
+  }
+}
+
+/**
+ * Earn is announced before its page exists: it must be visible, marked aria-disabled, named "Earn, coming soon",
+ * and must not be a link anywhere in the navigation a person uses at this width.
+ */
+async function checkEarnComingSoon(page, viewport, problems) {
+  let container;
+  if (viewport.navigation === "top-bar") {
+    container = page.getByRole("navigation", { name: "Primary" });
+  } else {
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
+    container = page.locator("dialog[open]");
+    await container.waitFor({ state: "visible", timeout: 5000 });
+  }
+  const earnItem = container.locator('[data-coming-soon="Earn"]');
+  if ((await earnItem.count()) !== 1 || !(await earnItem.isVisible())) {
+    problems.push(`[${viewport.name}] Earn (coming soon) is not shown in the navigation.`);
+  } else {
+    if ((await earnItem.getAttribute("aria-disabled")) !== "true") {
+      problems.push(`[${viewport.name}] Earn is not marked aria-disabled.`);
+    }
+    const accessibleText = (await earnItem.locator(".sr-only").textContent())?.trim();
+    if (accessibleText !== "Earn, coming soon") {
+      problems.push(`[${viewport.name}] Earn's accessible name is "${String(accessibleText)}".`);
+    }
+  }
+  if ((await container.getByRole("link", { name: /earn/i }).count()) !== 0) {
+    problems.push(`[${viewport.name}] Earn is a link, but its page does not exist yet.`);
+  }
+  if (viewport.navigation !== "top-bar") {
+    await page.keyboard.press("Escape");
+    await page.locator("dialog[open]").waitFor({ state: "detached", timeout: 5000 });
   }
 }
 
@@ -255,12 +303,19 @@ async function auditViewport(browser, baseUrl, viewport, options, problems) {
   await checkDataChip(page, viewport, options.expectedChipState, problems);
 
   if (options.interceptMode !== "offline") {
+    await checkEarnComingSoon(page, viewport, problems);
     for (const destination of DESTINATIONS) {
+      if (destination.isPhoneOnly === true && viewport.navigation !== "phone") {
+        continue;
+      }
       const navigationLink = await findNavigationLink(page, viewport, destination);
       await navigationLink.click();
-      await page.waitForURL((url) => url.pathname === destination.expectedPath, {
-        timeout: 15_000,
-      });
+      await page.waitForURL(
+        (url) =>
+          url.pathname === destination.expectedPath &&
+          (destination.expectedHash === undefined || url.hash === destination.expectedHash),
+        { timeout: 15_000 },
+      );
       await page
         .locator("dialog[open]")
         .waitFor({ state: "detached", timeout: 5000 })
@@ -271,7 +326,11 @@ async function auditViewport(browser, baseUrl, viewport, options, problems) {
       await checkPage(page, viewport, destination.heading, problems);
       if (options.screenshotDirectory !== undefined) {
         const pageName =
-          destination.expectedPath === "/" ? "board" : destination.expectedPath.split("/")[1];
+          destination.expectedHash !== undefined
+            ? destination.expectedHash.slice(1)
+            : destination.expectedPath === "/"
+              ? "board"
+              : destination.expectedPath.split("/")[1];
         await page.waitForTimeout(300);
         await page.screenshot({
           path: path.join(

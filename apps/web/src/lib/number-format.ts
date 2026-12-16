@@ -156,3 +156,31 @@ export function formatUsdcBaseUnits(baseUnits: number): string {
   const wholeCents = Math.floor(baseUnits / (USDC_BASE_UNITS_PER_USDC / 100));
   return formatNumber(wholeCents / 100, 2, 2);
 }
+
+/** Below this many whole USDC the compact format shows the full amount with cents. */
+const COMPACT_USDC_THRESHOLD = 100_000;
+/** Base units in a tenth of a thousand USDC (100 USDC) and in a tenth of a million USDC (100,000 USDC). */
+const BASE_UNITS_PER_TENTH_THOUSAND = USDC_BASE_UNITS_PER_USDC * 100;
+const BASE_UNITS_PER_TENTH_MILLION = USDC_BASE_UNITS_PER_USDC * 100_000;
+
+/**
+ * Formats a USDC balance for tight spaces such as the phone bar's balance pill: the full amount with cents
+ * below 100,000 USDC ("12,345.67"), then thousands below a million and millions above with one decimal ("123.4K", "12.3M"). Every
+ * step rounds down, so an available balance is never shown higher than it is. The full amount belongs in
+ * the element's accessible name.
+ */
+export function formatUsdcBaseUnitsCompact(baseUnits: number): string {
+  if (!Number.isSafeInteger(baseUnits) || baseUnits < 0) {
+    throw new RangeError(
+      `formatUsdcBaseUnitsCompact needs a non-negative whole number, got ${String(baseUnits)}`,
+    );
+  }
+  const wholeUsdc = Math.floor(baseUnits / USDC_BASE_UNITS_PER_USDC);
+  if (wholeUsdc < COMPACT_USDC_THRESHOLD) {
+    return formatUsdcBaseUnits(baseUnits);
+  }
+  if (wholeUsdc < COMPACT_USDC_THRESHOLD * 10) {
+    return `${formatNumber(Math.floor(baseUnits / BASE_UNITS_PER_TENTH_THOUSAND) / 10, 1, 1)}K`;
+  }
+  return `${formatNumber(Math.floor(baseUnits / BASE_UNITS_PER_TENTH_MILLION) / 10, 1, 1)}M`;
+}

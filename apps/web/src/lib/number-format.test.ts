@@ -9,6 +9,7 @@ import {
   formatPrice,
   formatSignedNumber,
   formatUsdcBaseUnits,
+  formatUsdcBaseUnitsCompact,
   getSignDirection,
 } from "./number-format";
 
@@ -76,5 +77,27 @@ describe("formatUsdcBaseUnits", () => {
     expect(() => formatUsdcBaseUnits(-1)).toThrow(RangeError);
     expect(() => formatUsdcBaseUnits(1.5)).toThrow(RangeError);
     expect(() => formatUsdcBaseUnits(Number.MAX_SAFE_INTEGER + 2)).toThrow(RangeError);
+  });
+});
+
+describe("formatUsdcBaseUnitsCompact", () => {
+  it("shows the full amount with cents below 100,000 USDC", () => {
+    expect(formatUsdcBaseUnitsCompact(0)).toBe("0.00");
+    expect(formatUsdcBaseUnitsCompact(999_999)).toBe("0.99");
+    expect(formatUsdcBaseUnitsCompact(99_999_999_999)).toBe("99,999.99");
+  });
+
+  it("rounds down to a tenth of a thousand or a million above that", () => {
+    expect(formatUsdcBaseUnitsCompact(100_000_000_000)).toBe("100.0K");
+    expect(formatUsdcBaseUnitsCompact(123_499_999_999)).toBe("123.4K");
+    expect(formatUsdcBaseUnitsCompact(999_999_999_999)).toBe("999.9K");
+    expect(formatUsdcBaseUnitsCompact(1_000_000_000_000)).toBe("1.0M");
+    expect(formatUsdcBaseUnitsCompact(100_000_000_000_000)).toBe("100.0M");
+    expect(formatUsdcBaseUnitsCompact(1_234_567_890_000_000)).toBe("1,234.5M");
+  });
+
+  it("refuses values that are not whole, non-negative base units", () => {
+    expect(() => formatUsdcBaseUnitsCompact(-1)).toThrow(RangeError);
+    expect(() => formatUsdcBaseUnitsCompact(1.5)).toThrow(RangeError);
   });
 });

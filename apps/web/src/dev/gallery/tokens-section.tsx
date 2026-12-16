@@ -24,6 +24,22 @@ const SWATCH_CLASS_NAMES: Readonly<Record<ColorTokenName, string>> = {
   "regime-mumu": "bg-regime-mumu",
   "regime-bobo": "bg-regime-bobo",
   "regime-dodo": "bg-regime-dodo",
+  // Gold phone shell tokens (below 1024px only).
+  "gold-50": "bg-gold-50",
+  "gold-100": "bg-gold-100",
+  "gold-200": "bg-gold-200",
+  "gold-300": "bg-gold-300",
+  "gold-400": "bg-gold-400",
+  "gold-500": "bg-gold-500",
+  "gold-600": "bg-gold-600",
+  "gold-700": "bg-gold-700",
+  "gold-cream": "bg-gold-cream",
+  "gold-line": "bg-gold-line",
+  "gold-line-soft": "bg-gold-line-soft",
+  "gold-ink": "bg-gold-ink",
+  "gold-ink-soft": "bg-gold-ink-soft",
+  "gold-muted": "bg-gold-muted",
+  "gold-online": "bg-gold-online",
 };
 
 const TYPE_SCALE_SPECIMENS = [

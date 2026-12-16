@@ -6,7 +6,9 @@
 // is a column on the right (340 px, 344 px from 1280, 360 px from 1440, passdown 2.7); below 1024 px a sticky Long and
 // Short bar above the tab bar opens the ticket in a bottom sheet with that direction chosen (passdown 2.4 b, phone).
 // One controller feeds whichever ticket is showing, so there is one quote refresher and one draft. Signed out, the
-// ticket stays visible and fillable; signed in, it sits behind the eligibility gate (TradingGate).
+// ticket stays visible and fillable; signed in, it sits behind the eligibility gate (TradingGate). Below 1024 px the
+// gold phone header (back pill, symbol, CHOP grade), passed in by the page, replaces the symbol title; the market's
+// figures stay underneath it.
 
 import { CircleAlert } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -31,9 +33,11 @@ const DESKTOP_MEDIA_QUERY = "(min-width: 64rem)";
 
 export interface TradeTerminalProps {
   readonly symbol: string;
+  /** The gold phone shell's header, shown below 1024 px in place of the symbol title. */
+  readonly phoneHeader?: ReactNode;
 }
 
-export function TradeTerminal({ symbol }: TradeTerminalProps) {
+export function TradeTerminal({ symbol, phoneHeader }: TradeTerminalProps) {
   const controller = useOrderTicket(symbol);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const { market, session } = controller;
@@ -77,7 +81,8 @@ export function TradeTerminal({ symbol }: TradeTerminalProps) {
 
   return (
     <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-4 px-4 py-4 pb-28 lg:px-6 lg:pb-6">
-      <MarketHeader controller={controller} />
+      {phoneHeader !== undefined ? <div className="lg:hidden">{phoneHeader}</div> : null}
+      <MarketHeader controller={controller} hasPhoneHeader={phoneHeader !== undefined} />
       <MarketBanners market={market.data?.market ?? null} halt={controller.halt} symbol={symbol} />
 
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
@@ -170,15 +175,23 @@ function GatedTicket({
   return <TradingGate>{children}</TradingGate>;
 }
 
-function MarketHeader({ controller }: { readonly controller: OrderTicketController }) {
+function MarketHeader({
+  controller,
+  hasPhoneHeader,
+}: {
+  readonly controller: OrderTicketController;
+  /** When the phone header shows the symbol below 1024 px, this title shows from 1024 px only. */
+  readonly hasPhoneHeader: boolean;
+}) {
   const { market, symbol } = controller;
   const marketView = market.data?.market ?? null;
+  const titleClassName = hasPhoneHeader ? "hidden text-title lg:block" : "text-title";
 
   if (marketView === null) {
     if (market.status === "failed") {
       return (
         <header className="flex flex-col gap-2">
-          <h1 className="text-title">{symbol}</h1>
+          <h1 className={titleClassName}>{symbol}</h1>
           <Banner tone="notice" title={TRADE_SCREEN_COPY.marketLoadFailed}>
             {market.failure?.message}
           </Banner>
@@ -187,7 +200,7 @@ function MarketHeader({ controller }: { readonly controller: OrderTicketControll
     }
     return (
       <header className="flex flex-col gap-2">
-        <h1 className="text-title">{symbol}</h1>
+        <h1 className={titleClassName}>{symbol}</h1>
         <SkeletonGroup label={symbol} className="flex gap-4">
           <Skeleton className="h-6 w-28" />
           <Skeleton className="h-6 w-20" />
@@ -199,7 +212,7 @@ function MarketHeader({ controller }: { readonly controller: OrderTicketControll
 
   return (
     <header className="flex flex-col gap-2 md:flex-row md:items-baseline md:gap-6">
-      <h1 className="text-title">{marketView.symbol}</h1>
+      <h1 className={titleClassName}>{marketView.symbol}</h1>
       <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-body">
         <HeaderFigure label={TRADE_SCREEN_COPY.markPrice}>
           <span className="text-price-lg tabular-nums">

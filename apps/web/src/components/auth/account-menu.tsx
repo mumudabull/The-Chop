@@ -167,7 +167,8 @@ export function AccountMenu({
   );
 }
 
-function IdleUsdcValue({ balances }: { readonly balances: AccountBalancesState }) {
+/** The idle USDC line of the account panel; also used by the phone account sheet. */
+export function IdleUsdcValue({ balances }: { readonly balances: AccountBalancesState }) {
   switch (balances.status) {
     case "idle":
     case "loading":

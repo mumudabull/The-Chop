@@ -20,7 +20,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { startFakeImperial } from "./e2e-support/fake-imperial-auth-server.mjs";
+import { FAKE_SEASON_POINTS, startFakeImperial } from "./e2e-support/fake-imperial-auth-server.mjs";
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const webAppDirectory = path.resolve(scriptsDirectory, "..");
@@ -395,6 +395,64 @@ async function run() {
     await capture(page, screenshotDirectory, "desktop-03-account-menu");
     await page.keyboard.press("Escape");
 
+    // 1a. At 1024px the signed-in gold bar must still fit: the points pill hides below 1440px.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const signedInOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    if (signedInOverflow > 0) {
+      problems.push(`[1024 signed in] the page scrolls sideways by ${String(signedInOverflow)}px.`);
+    }
+    if (await page.getByTestId("points-pill").isVisible()) {
+      problems.push("[1024 signed in] the points pill shows, but it only fits from 1440px.");
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 1b. The gold desktop bar's points pill and the Rewards screen show Imperial Points read through chop-api.
+    // Live mode cannot know the wallet's total, so it only checks that a whole number arrives.
+    const expectedPointsText = isLive ? null : FAKE_SEASON_POINTS.toLocaleString("en-US");
+    const pillFigure = page.getByTestId("points-pill-imperial");
+    await page
+      .waitForFunction(
+        () =>
+          /^[0-9,]+$/.test(
+            document.querySelector('[data-testid="points-pill-imperial"]')?.textContent ?? "",
+          ),
+        undefined,
+        { timeout: 15_000 },
+      )
+      .catch(() => undefined);
+    const pillText = (await pillFigure.textContent())?.trim() ?? "";
+    if (
+      expectedPointsText === null ? !/^[0-9,]+$/.test(pillText) : pillText !== expectedPointsText
+    ) {
+      problems.push(
+        `Points pill shows "${pillText}", expected ${String(expectedPointsText ?? "a whole number")}.`,
+      );
+    }
+    await page.getByTestId("points-pill").click();
+    await page.waitForURL((url) => url.pathname === "/rewards", { timeout: 15_000 });
+    const rewardsFigure = page.getByTestId("rewards-imperial-points");
+    await rewardsFigure.waitFor({ timeout: 15_000 }).catch(() => undefined);
+    const rewardsText = (await rewardsFigure.textContent().catch(() => ""))?.trim() ?? "";
+    if (
+      expectedPointsText === null
+        ? !/^[0-9,]+$/.test(rewardsText)
+        : rewardsText !== expectedPointsText
+    ) {
+      problems.push(
+        `Rewards shows "${rewardsText}" Imperial Points, expected ${String(expectedPointsText ?? "a whole number")}.`,
+      );
+    }
+    writeLine(`Imperial Points read through chop-api: ${rewardsText} (pill and Rewards).`);
+    await capture(page, screenshotDirectory, "desktop-03b-rewards-signed-in");
+    // Back to the Board through the bar, not page.goto: a full load would end the memory-only session.
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Board", exact: true })
+      .click();
+    await page.waitForURL((url) => url.pathname === "/", { timeout: 15_000 });
+
     // 2. The JWT is in no storage while signed in.
     assertNoJwtPersisted(
       await collectBrowserState(page, context),
@@ -515,8 +573,10 @@ async function run() {
       problems,
     );
 
-    // 7. Phone width: Connect wallet lives in the menu sheet; pressing it closes the sheet and opens the connect
-    // dialog on its own, and the sign-in step fits.
+    // 7. Phone width (gold phone shell): Connect wallet lives in the menu sheet; pressing it closes the sheet and
+    // opens the connect dialog on its own, and the sign-in step fits. Signing in from there turns the top bar's
+    // avatar into the connected account (green dot, account sheet), fills the USDC pill from chop-api, and swaps
+    // the Board's Connect card for the CHOP Index card. Disconnect from the account sheet signs out again.
     {
       const phonePage = await context.newPage();
       await phonePage.setViewportSize({ width: 390, height: 844 });
@@ -539,8 +599,87 @@ async function run() {
       if (screenshotDirectory !== undefined) {
         await capture(phonePage, screenshotDirectory, "phone-01-sign-in-step");
       }
-      await phonePage.close();
       writeLine("Phone menu: Connect wallet closed the sheet and opened the connect dialog.");
+
+      const phoneSignInResponse = phonePage.waitForResponse(
+        (response) =>
+          response.url() === `${apiOrigin}/v1/auth/sign-in` &&
+          response.request().method() === "POST",
+      );
+      await phonePage
+        .locator("dialog[open]")
+        .getByRole("button", { name: "Sign message", exact: true })
+        .click();
+      const phoneSignInBody = await (await phoneSignInResponse).json();
+      if (typeof phoneSignInBody?.session?.jwt === "string") {
+        issuedJwts.push(phoneSignInBody.session.jwt);
+      }
+      const avatarButton = phonePage.getByTestId("phone-avatar-button");
+      await phonePage.waitForFunction(
+        () =>
+          /^Account .+, connected$/.test(
+            document
+              .querySelector('[data-testid="phone-avatar-button"]')
+              ?.getAttribute("aria-label") ?? "",
+          ),
+        undefined,
+        { timeout: 10_000 },
+      );
+      await phonePage
+        .getByTestId("phone-balance-pill")
+        .getByText(/^Available USDC: [0-9,]+\.[0-9]{2}$/)
+        .waitFor({ timeout: 15_000 })
+        .catch(() => {
+          problems.push("[phone] the USDC pill did not show the idle balance after sign-in.");
+        });
+      const chopIndexHeadingCount = await phonePage
+        .getByRole("heading", { name: "CHOP Index", level: 2, exact: true })
+        .count();
+      const connectHeadingCount = await phonePage
+        .getByRole("heading", { name: "Connect wallet", level: 2, exact: true })
+        .count();
+      if (chopIndexHeadingCount !== 1 || connectHeadingCount !== 0) {
+        problems.push(
+          `[phone] the Board did not swap the Connect card for the CHOP Index card (${String(chopIndexHeadingCount)} CHOP Index and ${String(connectHeadingCount)} Connect wallet headings).`,
+        );
+      }
+      if (screenshotDirectory !== undefined) {
+        await phonePage
+          .locator("dialog[open]")
+          .waitFor({ state: "detached", timeout: 5_000 })
+          .catch(() => undefined);
+        await capture(phonePage, screenshotDirectory, "phone-02-signed-in-board");
+      }
+
+      await avatarButton.click();
+      const accountSheet = phonePage.locator("dialog[open]");
+      await accountSheet.getByRole("heading", { name: "Account" }).waitFor({ timeout: 5_000 });
+      const sheetAddress =
+        (await accountSheet.getByTestId("phone-account-address").textContent()) ?? "";
+      const phoneAddress = await phonePage.evaluate(() => window.__chopTestWallet.address);
+      if (sheetAddress.trim() !== phoneAddress) {
+        problems.push(`[phone] the account sheet shows "${sheetAddress}", not ${phoneAddress}.`);
+      }
+      if (screenshotDirectory !== undefined) {
+        await accountSheet
+          .getByText(/USDC$/)
+          .first()
+          .waitFor({ timeout: 10_000 })
+          .catch(() => undefined);
+        await capture(phonePage, screenshotDirectory, "phone-03-account-sheet");
+      }
+      await accountSheet.getByRole("button", { name: "Disconnect", exact: true }).click();
+      await phonePage
+        .getByRole("button", { name: "Connect wallet", exact: true })
+        .first()
+        .waitFor({ timeout: 10_000 });
+      if ((await avatarButton.getAttribute("aria-label")) !== "Connect wallet") {
+        problems.push("[phone] the avatar did not return to Connect wallet after Disconnect.");
+      }
+      await phonePage.close();
+      writeLine(
+        "Phone bar: signing in filled the USDC pill and account sheet; Disconnect signed out again.",
+      );
     }
 
     // 8. No JWT in the console or in chop-api's trace log.
