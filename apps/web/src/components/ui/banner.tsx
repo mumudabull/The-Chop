@@ -20,6 +20,12 @@ export interface BannerProps {
    * (prices going stale, an order refusal); leave false for banners present on first render.
    */
   readonly isLiveAnnouncement?: boolean;
+  /**
+   * Where the action sits. "responsive" (default) puts it beside the text from the md breakpoint up;
+   * "below" always stacks it under the text, for banners inside narrow columns such as the order ticket,
+   * where the viewport is wide but the container is not.
+   */
+  readonly actionPlacement?: "responsive" | "below";
   readonly className?: string;
 }
 
@@ -49,6 +55,7 @@ export function Banner({
   children,
   action,
   isLiveAnnouncement = false,
+  actionPlacement = "responsive",
   className,
 }: BannerProps) {
   const toneStyle = BANNER_TONE_STYLES[tone];
@@ -59,7 +66,10 @@ export function Banner({
     <div
       role={liveRole}
       className={joinClassNames(
-        "flex flex-col gap-3 rounded-card border border-l-[3px] border-hairline bg-surface px-4 py-3 md:flex-row md:items-start md:justify-between",
+        "flex flex-col gap-3 rounded-card border border-l-[3px] border-hairline bg-surface px-4 py-3",
+        actionPlacement === "responsive"
+          ? "md:flex-row md:items-start md:justify-between"
+          : undefined,
         toneStyle.borderClassName,
         className,
       )}
@@ -75,7 +85,16 @@ export function Banner({
           {children !== undefined ? <div className="text-ink-muted">{children}</div> : null}
         </div>
       </div>
-      {action !== undefined ? <div className="shrink-0 pl-6 md:pl-0">{action}</div> : null}
+      {action !== undefined ? (
+        <div
+          className={joinClassNames(
+            "shrink-0 pl-6",
+            actionPlacement === "responsive" ? "md:pl-0" : undefined,
+          )}
+        >
+          {action}
+        </div>
+      ) : null}
     </div>
   );
 }

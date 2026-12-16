@@ -1,6 +1,6 @@
 // File: apps/chop-api/src/server.ts
 // Purpose: builds the chop-api Fastify instance (logging, CORS, per-IP rate limiting, error handling, the
-// market-data cache, wallet sign-in and account routes) from a validated config. Kept separate from the process entry point so tests can
+// market-data cache, wallet sign-in, account and order ticket routes) from a validated config. Kept separate from the process entry point so tests can
 // drive it with `inject()`, a scripted fetch and a scripted market stream, without sockets or network.
 
 import cors from "@fastify/cors";
@@ -22,6 +22,10 @@ import { accountRoutes } from "./routes/account.js";
 import { authRoutes } from "./routes/auth.js";
 import { healthRoutes } from "./routes/health.js";
 import { marketRoutes } from "./routes/markets.js";
+import { tradingRoutes } from "./routes/trading.js";
+import { BuilderFeeVerifier } from "./trading/builder-fee-status.js";
+import { OrderSubmissionGuard } from "./trading/submission-guard.js";
+import { TradingGateway } from "./trading/trading-gateway.js";
 
 export interface ErrorResponse {
   readonly error: {
@@ -232,6 +236,32 @@ export async function buildServer(
     now,
   });
   await app.register(accountRoutes, { gateway: sessionGateway });
+
+  // Order ticket (T6). Trading calls carry the trader's JWT, so Imperial meters them per wallet; the only unsigned
+  // call is the builder summary check (once per 10 minutes), which fits inside the server IP's spare budget.
+  const builderFee = new BuilderFeeVerifier({
+    source: imperialClient,
+    builderCode: config.trading.builderCode,
+    expectedFeeBps: config.trading.expectedBuilderFeeBps,
+    logger: app.log.child({ component: "builder-fee" }),
+    now,
+  });
+  app.addHook("onReady", () => {
+    builderFee.start();
+    return Promise.resolve();
+  });
+  app.addHook("onClose", () => {
+    builderFee.stop();
+    return Promise.resolve();
+  });
+  await app.register(tradingRoutes, {
+    gateway: new TradingGateway(imperialClient, config.trading.orderTimeoutMilliseconds),
+    marketData,
+    builderFee,
+    guard: new OrderSubmissionGuard(now),
+    config: config.trading,
+    now,
+  });
 
   return app;
 }

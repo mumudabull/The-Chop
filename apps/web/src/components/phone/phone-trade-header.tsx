@@ -2,18 +2,17 @@
 // Purpose: PhoneTradeHeader, the top of /trade/[symbol] in the gold phone shell (design brief section 2,
 // TradeHeader): a back pill to the Board, the symbol as the page heading, and a meta row with the small
 // regime badge, the grade chip ("A 64.2") and the grade name from the Board's CHOP snapshot. This is the
-// only art allowed on a trade screen. The mark price, timeframe chips, chart and ticket join this header
-// with the trade terminal (T6, T10); until then the header says the screen is not built yet rather than
-// showing controls that do nothing.
+// only art allowed on a trade screen. It sits above the trade terminal (T6), which shows the market's figures,
+// the order ticket, and its own placeholders for the parts not built yet (chart T10, positions T7).
 
-import { ChevronLeft, Construction } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { NumberText } from "@/components/ui/number-text";
 import { RegimePortrait } from "@/components/ui/regime-portrait";
 import { getChopGradeDefinition } from "@/lib/chop-index/chop-grade";
 import type { ChopMarketResult } from "@/lib/chop-index/chop-market-reading";
 import { joinClassNames } from "@/lib/class-names";
-import { CHOP_INDEX_COPY, PHONE_SHELL_COPY, PLACEHOLDER_COPY } from "@/lib/interface-copy";
+import { CHOP_INDEX_COPY, PHONE_SHELL_COPY } from "@/lib/interface-copy";
 
 export interface PhoneTradeHeaderProps {
   readonly symbol: string;
@@ -61,13 +60,7 @@ export function PhoneTradeHeader({ symbol, chopResult }: PhoneTradeHeaderProps) 
         <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={2.2} />
       </Link>
       <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-phone-symbol font-black text-gold-ink">{symbol}</h1>
-          <span className="inline-flex h-6 items-center gap-1 rounded-phone-chip border-[1.5px] border-gold-line bg-gold-50 px-2 text-phone-meta font-extrabold text-gold-muted">
-            <Construction aria-hidden="true" className="size-3.5" strokeWidth={2.2} />
-            {PLACEHOLDER_COPY.notBuiltYet}
-          </span>
-        </div>
+        <h1 className="text-phone-symbol font-black text-gold-ink">{symbol}</h1>
         <GradeMeta chopResult={chopResult} />
       </div>
     </div>

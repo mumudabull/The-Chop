@@ -102,6 +102,14 @@ function buildInterceptedHealthBody() {
   };
 }
 
+/** True for a request to the intercepted chop-api origin on any path other than /health, which this audit answers. */
+function isUnansweredChopApiReadUrl(url) {
+  if (!url.startsWith(`${INTERCEPTED_CHOP_API_ORIGIN}/`)) {
+    return false;
+  }
+  return new URL(url).pathname !== "/health";
+}
+
 async function interceptHealth(context, mode) {
   await context.route(`${INTERCEPTED_CHOP_API_ORIGIN}/health`, async (route) => {
     if (mode === "offline") {
@@ -274,7 +282,16 @@ async function auditViewport(browser, baseUrl, viewport, options, problems) {
     // In offline mode the aborted /health requests are the point of the check, not a fault.
     // The deliberate /trade/not-a-symbol visit logs its own 404 document load, which is expected.
     const isExpectedNotFound = message.location().url.includes("/trade/not-a-symbol");
-    if (message.type() === "error" && options.interceptMode !== "offline" && !isExpectedNotFound) {
+    // Only /health is answered here. The trade page's order ticket also reads markets and trading config from
+    // chop-api; those requests reach the unanswered origin and fail by design (the ticket shows its own
+    // unavailable state). The order ticket's own browser test, e2e:order-ticket, covers them against a fake Imperial.
+    const isUnansweredChopApiRead = isUnansweredChopApiReadUrl(message.location().url);
+    if (
+      message.type() === "error" &&
+      options.interceptMode !== "offline" &&
+      !isExpectedNotFound &&
+      !isUnansweredChopApiRead
+    ) {
       consoleErrors.push(message.text());
     }
   });

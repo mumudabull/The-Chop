@@ -50,6 +50,20 @@ class EligibilityAcknowledgements {
 const eligibilityAcknowledgements = new EligibilityAcknowledgements();
 const SERVER_VERSION = (): number => 0;
 
+/**
+ * True once `wallet` has confirmed the eligibility statements in this tab. For views that place parts of a gated
+ * screen outside the gate's own subtree (the phone ticket sheet's sticky footer), so they render only when the gate
+ * would render its children.
+ */
+export function useHasConfirmedEligibility(wallet: string | null): boolean {
+  useSyncExternalStore(
+    eligibilityAcknowledgements.subscribe,
+    eligibilityAcknowledgements.getVersion,
+    SERVER_VERSION,
+  );
+  return wallet !== null && eligibilityAcknowledgements.has(wallet);
+}
+
 export interface EligibilityStatementsProps {
   readonly onConfirm: () => void;
 }
