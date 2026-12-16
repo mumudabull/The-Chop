@@ -12,6 +12,7 @@ import {
   getContrastRatio,
   getPairContrastRatio,
   PASSDOWN_CONTRAST_PAIRS,
+  PHONE_GOLD_CONTRAST_PAIRS,
 } from "./design-token-contrast";
 
 const globalsCssText = readFileSync(
@@ -48,6 +49,15 @@ describe("passdown 2.3 contrast table", () => {
 
   it.each(PASSDOWN_CONTRAST_PAIRS)(
     "$foreground on $background matches the published $publishedRatio and meets $requirement",
+    (pair) => {
+      const computedRatio = getPairContrastRatio(pair);
+      expect(Math.round(computedRatio * 100) / 100).toBe(pair.publishedRatio);
+      expect(computedRatio).toBeGreaterThanOrEqual(CONTRAST_REQUIREMENT_MINIMUMS[pair.requirement]);
+    },
+  );
+
+  it.each(PHONE_GOLD_CONTRAST_PAIRS)(
+    "phone shell: $foreground on $background is $publishedRatio and meets $requirement",
     (pair) => {
       const computedRatio = getPairContrastRatio(pair);
       expect(Math.round(computedRatio * 100) / 100).toBe(pair.publishedRatio);

@@ -4,13 +4,17 @@
 // daily candles and refreshed every 15 minutes (T8 grading). Below that it explains the regime labels and
 // states plainly that trading is not available yet. Snibbu art (beach lounger, Study Sidewards) frames the
 // explanatory sections; the grade table itself carries none. Live prices, funding and the All markets tab join the
-// Board in T9 / U2.
+// Board in T9 / U2. Below 1024px the gold phone layout (PhoneBoard: Connect or CHOP Index card, CRAB SEASON
+// promo, Markets list) replaces the hero and the CHOP Index section; the regime explainer and the trading
+// notice are shared by both layouts.
 
 import { SnibbuArtFigure } from "@/components/art/snibbu-art";
 import { ChopIndexSection } from "@/components/chop-index/chop-index-section";
 import { PageContainer } from "@/components/page-frame";
+import { PhoneBoard } from "@/components/phone/phone-board";
 import { RegimeLegend } from "@/components/regime-legend";
 import { loadChopIndexForPage } from "@/lib/chop-index/server-snapshot";
+import { BOARD_REGIMES_ANCHOR } from "@/lib/navigation";
 import { SNIBBU_ENTRY_SCORE, SNIBBU_EXIT_SCORE } from "@/lib/regimes";
 
 // Incremental static regeneration: serve the cached page and rebuild it in the background at most every
@@ -21,7 +25,9 @@ export default async function HomePage() {
   const chopIndexSnapshot = await loadChopIndexForPage();
   return (
     <PageContainer>
-      <section className="grid items-center gap-6 md:grid-cols-[1fr_15rem] lg:grid-cols-[1fr_18rem]">
+      <PhoneBoard snapshot={chopIndexSnapshot} />
+
+      <section className="hidden items-center gap-6 lg:grid lg:grid-cols-[1fr_18rem]">
         <div className="flex flex-col gap-3">
           <h1 className="text-display">The Chop</h1>
           <p className="max-w-2xl text-body text-ink-muted">
@@ -37,9 +43,12 @@ export default async function HomePage() {
         />
       </section>
 
-      <ChopIndexSection snapshot={chopIndexSnapshot} />
+      <div className="hidden lg:contents">
+        <ChopIndexSection snapshot={chopIndexSnapshot} />
+      </div>
 
-      <section className="flex flex-col gap-4">
+      {/* The phone promo card and floating mascot link here; scroll-mt keeps the heading below the sticky bar. */}
+      <section id={BOARD_REGIMES_ANCHOR} className="flex scroll-mt-24 flex-col gap-4">
         <h2 className="text-title">How the CHOP Index reads a market</h2>
         <div className="grid items-start gap-6 md:grid-cols-[1fr_13rem] lg:grid-cols-[1fr_15rem]">
           <div className="flex max-w-2xl flex-col gap-3 text-body text-ink-muted">

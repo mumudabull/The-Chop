@@ -37,11 +37,23 @@ const VIEWPORTS = [
   { name: "phone-390", width: 390, height: 844, navigation: "phone" },
 ];
 
-/** Every primary destination, the path it lands on and the heading it shows. */
+/**
+ * Every primary destination, the path it lands on and the heading it shows. The phone-only Markets tab
+ * scrolls the Board to its market list, so the Board stays the current tab (currentLabel).
+ */
 const DESTINATIONS = [
   { label: "Trade", expectedPath: "/trade/BTC", heading: "BTC", isPhoneTab: true },
   { label: "Portfolio", expectedPath: "/portfolio", heading: "Portfolio", isPhoneTab: true },
   { label: "Rewards", expectedPath: "/rewards", heading: "Rewards", isPhoneTab: true },
+  {
+    label: "Markets",
+    expectedPath: "/",
+    expectedHash: "#markets",
+    heading: "The Chop",
+    isPhoneTab: true,
+    isPhoneOnly: true,
+    currentLabel: "Board",
+  },
   {
     label: "Transparency",
     expectedPath: "/transparency",
@@ -184,9 +196,10 @@ async function checkCurrentLink(page, viewport, destination, problems) {
   }
   if (expectedCurrentCount === 1) {
     const currentText = (await currentLinks.first().textContent())?.trim();
-    if (currentText !== destination.label) {
+    const expectedCurrentLabel = destination.currentLabel ?? destination.label;
+    if (currentText !== expectedCurrentLabel) {
       problems.push(
-        `[${viewport.name}] aria-current is on "${String(currentText)}", expected "${destination.label}".`,
+        `[${viewport.name}] aria-current is on "${String(currentText)}", expected "${expectedCurrentLabel}".`,
       );
     }
   }
@@ -239,11 +252,17 @@ async function auditViewport(browser, baseUrl, viewport, options, problems) {
 
   if (options.interceptMode !== "offline") {
     for (const destination of DESTINATIONS) {
+      if (destination.isPhoneOnly === true && viewport.navigation !== "phone") {
+        continue;
+      }
       const navigationLink = await findNavigationLink(page, viewport, destination);
       await navigationLink.click();
-      await page.waitForURL((url) => url.pathname === destination.expectedPath, {
-        timeout: 15_000,
-      });
+      await page.waitForURL(
+        (url) =>
+          url.pathname === destination.expectedPath &&
+          (destination.expectedHash === undefined || url.hash === destination.expectedHash),
+        { timeout: 15_000 },
+      );
       await page
         .locator("dialog[open]")
         .waitFor({ state: "detached", timeout: 5000 })
@@ -254,7 +273,11 @@ async function auditViewport(browser, baseUrl, viewport, options, problems) {
       await checkPage(page, viewport, destination.heading, problems);
       if (options.screenshotDirectory !== undefined) {
         const pageName =
-          destination.expectedPath === "/" ? "board" : destination.expectedPath.split("/")[1];
+          destination.expectedHash !== undefined
+            ? destination.expectedHash.slice(1)
+            : destination.expectedPath === "/"
+              ? "board"
+              : destination.expectedPath.split("/")[1];
         await page.waitForTimeout(300);
         await page.screenshot({
           path: path.join(
