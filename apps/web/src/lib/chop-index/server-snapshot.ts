@@ -1,6 +1,7 @@
 // File: apps/web/src/lib/chop-index/server-snapshot.ts
-// Purpose: the Board's server-only loader. Reads CHOP_CANDLES_BASE_URL (a test or mirror origin; empty
-// means Pyth Benchmarks), asks Next.js to cache each candle request for the same 15 minutes the page
+// Purpose: the Board's server-only loader. Reads CHOP_CANDLES_API_KEY (the Pyth Pro API key, a secret
+// that stays on the server) and CHOP_CANDLES_BASE_URL (a test or mirror base; empty means the Pyth Pro
+// History API), asks Next.js to cache each candle request for the same 15 minutes the page
 // revalidates on, and logs per-market failures to the server log without exposing them to visitors.
 
 import type { ChopIndexSnapshot } from "./chop-index-snapshot";
@@ -11,7 +12,11 @@ export const CHOP_INDEX_REVALIDATE_SECONDS = 900;
 
 export async function loadChopIndexForPage(): Promise<ChopIndexSnapshot> {
   const configuredBaseUrl = process.env["CHOP_CANDLES_BASE_URL"];
+  const configuredApiKey = process.env["CHOP_CANDLES_API_KEY"];
   return loadChopIndex({
+    ...(configuredApiKey !== undefined && configuredApiKey.trim() !== ""
+      ? { candleSourceApiKey: configuredApiKey }
+      : {}),
     ...(configuredBaseUrl !== undefined && configuredBaseUrl.trim() !== ""
       ? { candleSourceBaseUrl: configuredBaseUrl }
       : {}),

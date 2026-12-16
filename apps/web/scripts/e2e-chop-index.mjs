@@ -1,6 +1,6 @@
 // File: apps/web/scripts/e2e-chop-index.mjs
-// Purpose: browser check of the CHOP Index on the Board (T8 grading). Starts a local fake of Pyth
-// Benchmarks (scripts/e2e-support/fake-pyth-benchmarks-server.mjs) and `next dev` pointed at it through
+// Purpose: browser check of the CHOP Index on the Board (T8 grading). Starts a local fake of the Pyth
+// Pro History API (scripts/e2e-support/fake-pyth-benchmarks-server.mjs) and `next dev` pointed at it through
 // CHOP_CANDLES_BASE_URL, then checks at 1440, 1024 and 390:
 //   - the headline and both basket grades render with letter, score and name;
 //   - all seven markets show an A to D grade, score, 30-day sparkline, regime badge with streak and a
@@ -21,7 +21,13 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "playwright";
-import { startFakePythBenchmarks } from "./e2e-support/fake-pyth-benchmarks-server.mjs";
+import {
+  FAKE_PYTH_CHANNEL_PATH,
+  startFakePythBenchmarks,
+} from "./e2e-support/fake-pyth-benchmarks-server.mjs";
+
+/** Test-only key the fake requires; checks the app sends CHOP_CANDLES_API_KEY as a bearer token. */
+const E2E_CANDLES_API_KEY = "e2e-chop-candles-key";
 import { startDevelopmentServer, stopDevelopmentServer, waitForUrl } from "./next-dev-server.mjs";
 
 const CHOP_INDEX_DISCLAIMER =
@@ -251,9 +257,10 @@ async function main() {
   if (screenshotDirectory !== undefined) {
     await mkdir(screenshotDirectory, { recursive: true });
   }
-  const fakePyth = await startFakePythBenchmarks(fakePythPort);
+  const fakePyth = await startFakePythBenchmarks(fakePythPort, E2E_CANDLES_API_KEY);
   const { serverProcess, readServerOutput } = startDevelopmentServer(webPort, {
-    CHOP_CANDLES_BASE_URL: fakePyth.origin,
+    CHOP_CANDLES_BASE_URL: `${fakePyth.origin}${FAKE_PYTH_CHANNEL_PATH}`,
+    CHOP_CANDLES_API_KEY: E2E_CANDLES_API_KEY,
     NEXT_PUBLIC_CHOP_API_URL: "",
   });
   let browser;

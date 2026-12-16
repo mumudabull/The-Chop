@@ -416,7 +416,7 @@ export const CHOP_INDEX_COPY = {
   asOfPrefix: "Grades as of the",
   asOfSuffix: "close (00:00 UTC)",
   computedPrefix: "Computed",
-  sourceLine: "Daily candles from Pyth Benchmarks. Refreshed every 15 minutes.",
+  sourceLine: "Daily candles from Pyth. Refreshed every 15 minutes.",
   scaleHeading: "How grades are set",
   scaleDescription:
     "The grade buckets the 0 to 100 CHOP score on the same lines the trade chart draws. A market enters the Snibbu range at 61.8, which is also where grade A starts.",

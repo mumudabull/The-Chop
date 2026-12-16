@@ -1,13 +1,13 @@
 // File: apps/web/src/lib/chop-index/pyth-daily-candles.test.ts
-// Purpose: checks the Pyth Benchmarks candle reader: request URL, response validation, and that transport
-// and shape problems surface as CandleSourceError rather than bad numbers.
+// Purpose: checks the Pyth Pro History API candle reader: request URL, bearer key, response validation,
+// and that missing keys, transport and shape problems surface as CandleSourceError rather than bad numbers.
 
 import { describe, expect, it } from "vitest";
 import {
   buildPythHistoryUrl,
   CandleSourceError,
   candlesFromTradingViewHistory,
-  DEFAULT_PYTH_BENCHMARKS_BASE_URL,
+  DEFAULT_PYTH_PRO_HISTORY_BASE_URL,
   fetchPythDailyCandles,
   resolveCandleSourceBaseUrl,
 } from "./pyth-daily-candles";
@@ -31,10 +31,10 @@ describe("buildPythHistoryUrl", () => {
         toUnixSeconds: 2000,
       }),
     );
-    expect(historyUrl.origin).toBe(DEFAULT_PYTH_BENCHMARKS_BASE_URL);
-    expect(historyUrl.pathname).toBe("/v1/shims/tradingview/history");
+    expect(historyUrl.origin).toBe("https://pyth.dourolabs.app");
+    expect(historyUrl.pathname).toBe("/v1/fixed_rate@200ms/history");
     expect(historyUrl.searchParams.get("symbol")).toBe("Equity.US.SPY/USD");
-    expect(historyUrl.searchParams.get("resolution")).toBe("1D");
+    expect(historyUrl.searchParams.get("resolution")).toBe("D");
     expect(historyUrl.searchParams.get("from")).toBe("1000");
     expect(historyUrl.searchParams.get("to")).toBe("2000");
   });
@@ -42,7 +42,7 @@ describe("buildPythHistoryUrl", () => {
 
 describe("resolveCandleSourceBaseUrl", () => {
   it("defaults to Pyth and strips a trailing slash", () => {
-    expect(resolveCandleSourceBaseUrl(undefined)).toBe(DEFAULT_PYTH_BENCHMARKS_BASE_URL);
+    expect(resolveCandleSourceBaseUrl(undefined)).toBe(DEFAULT_PYTH_PRO_HISTORY_BASE_URL);
     expect(resolveCandleSourceBaseUrl(" http://127.0.0.1:8800/ ")).toBe("http://127.0.0.1:8800");
   });
 
@@ -81,14 +81,59 @@ describe("candlesFromTradingViewHistory", () => {
 });
 
 describe("fetchPythDailyCandles", () => {
-  const request = { pythSymbol: "Crypto.BTC/USD", fromUnixSeconds: 0, toUnixSeconds: 1 };
+  const request = {
+    pythSymbol: "Crypto.BTC/USD",
+    fromUnixSeconds: 0,
+    toUnixSeconds: 1,
+    apiKey: "test-pyth-pro-key",
+  };
 
-  it("returns candles from a 200 response", async () => {
+  it("returns candles from a 200 response and sends the key as a bearer token", async () => {
+    const sentHeaders: Record<string, string>[] = [];
     const candles = await fetchPythDailyCandles({
       ...request,
+      fetchImplementation: (_url, init) => {
+        sentHeaders.push(init.headers as Record<string, string>);
+        return Promise.resolve(Response.json(OK_BODY));
+      },
+    });
+    expect(candles).toHaveLength(2);
+    expect(sentHeaders[0]?.["authorization"]).toBe("Bearer test-pyth-pro-key");
+  });
+
+  it("refuses to call Pyth without a key, and names the variable", async () => {
+    let requestCount = 0;
+    const missingKeyRequest = fetchPythDailyCandles({
+      pythSymbol: "Crypto.BTC/USD",
+      fromUnixSeconds: 0,
+      toUnixSeconds: 1,
+      fetchImplementation: () => {
+        requestCount += 1;
+        return Promise.resolve(Response.json(OK_BODY));
+      },
+    });
+    await expect(missingKeyRequest).rejects.toThrow(/CHOP_CANDLES_API_KEY/);
+    expect(requestCount).toBe(0);
+  });
+
+  it("lets a test base run without a key", async () => {
+    const candles = await fetchPythDailyCandles({
+      pythSymbol: "Crypto.BTC/USD",
+      fromUnixSeconds: 0,
+      toUnixSeconds: 1,
+      baseUrl: "http://127.0.0.1:8806/v1/fixed_rate@200ms",
       fetchImplementation: () => Promise.resolve(Response.json(OK_BODY)),
     });
     expect(candles).toHaveLength(2);
+  });
+
+  it("says when Pyth refuses the key", async () => {
+    await expect(
+      fetchPythDailyCandles({
+        ...request,
+        fetchImplementation: () => Promise.resolve(new Response("no", { status: 401 })),
+      }),
+    ).rejects.toThrow(/refused the API key/);
   });
 
   it("maps a non-200 status, a network failure and invalid JSON to CandleSourceError", async () => {

@@ -1,6 +1,6 @@
 // File: apps/web/src/lib/chop-index/chop-index-markets.ts
 // Purpose: the seven markets the Snibbu CHOP Index tracks (plan section 1), their basket, and the Pyth
-// Benchmarks symbol each one's daily candles come from. One price source per market, kept fixed, as plan
+// symbol each one's daily candles come from. One price source per market, kept fixed, as plan
 // section 5.1 asks, so a market's score history never mixes two series.
 
 /** The two halves of the headline index. Each half is also shown as its own basket score. */
@@ -19,7 +19,7 @@ export interface ChopIndexMarket {
    */
   readonly tradesEveryDay: boolean;
   /**
-   * Pyth Benchmarks TradingView-shim symbol for the market's daily candles. [Assumption] Pyth's spot
+   * Pyth symbol (Pyth Pro History API) for the market's daily candles. [Assumption] Pyth's spot
    * reference price is the series the owner planned (plan section 5.1); Imperial's API lists no candles
    * path, so Imperial mark candles cannot be used yet.
    */
