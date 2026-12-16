@@ -35,7 +35,22 @@ export interface ChopApiConfig {
   };
   readonly marketData: MarketDataConfig;
   readonly auth: AuthConfig;
+  readonly funds: FundsConfig;
 }
+
+/** Deposit and withdraw (T5) settings. */
+export interface FundsConfig {
+  /**
+   * Solana JSON-RPC endpoint chop-api uses to read wallet USDC balances, submit signed deposit and withdraw
+   * transactions and follow their confirmation. Server-side only, so a paid RPC key never reaches the browser.
+   */
+  readonly solanaRpcUrl: string;
+  /** Build and submit requests one visitor IP may make per minute (POST /v1/funds/transfers and /submit). */
+  readonly transferRequestsPerVisitorPerMinute: number;
+}
+
+/** Solana's public mainnet RPC. Rate limited and not meant for production traffic; set a dedicated one there. */
+export const PUBLIC_SOLANA_MAINNET_RPC_URL = "https://api.mainnet-beta.solana.com";
 
 /** Wallet sign-in (T4) limits. */
 export interface AuthConfig {
@@ -132,6 +147,11 @@ const environmentSchema = z
     CHOP_API_SIGN_IN_PER_VISITOR_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(10),
     // T4. 25 sign-ins (50 Imperial calls) per minute across all visitors; see the budget check below.
     CHOP_API_SIGN_IN_UPSTREAM_PER_MINUTE: z.coerce.number().int().min(1).max(300).default(25),
+    // T5. [Open] Which RPC provider production uses is the owner's choice; the public endpoint is rate limited.
+    CHOP_API_SOLANA_RPC_URL: z.url({ protocol: /^https?$/ }).default(PUBLIC_SOLANA_MAINNET_RPC_URL),
+    // T5. A deposit or withdrawal is one build plus one submit; 20 per minute allows retries after a declined
+    // signature while stopping a script from draining a wallet's sponsored transactions.
+    CHOP_API_TRANSFERS_PER_VISITOR_PER_MINUTE: z.coerce.number().int().min(2).max(600).default(20),
   })
   .superRefine((environment, context) => {
     // Worst case unsigned Imperial request rate from this server IP: the REST fallback poll (which also refreshes
@@ -169,6 +189,14 @@ const environmentSchema = z
       context.addIssue({
         code: "custom",
         path: ["CHOP_API_IMPERIAL_BASE_URL"],
+        message: "must use https in production",
+      });
+    }
+    // Signed deposit and withdraw transactions travel to this address.
+    if (!environment.CHOP_API_SOLANA_RPC_URL.startsWith("https://")) {
+      context.addIssue({
+        code: "custom",
+        path: ["CHOP_API_SOLANA_RPC_URL"],
         message: "must use https in production",
       });
     }
@@ -238,6 +266,10 @@ export function loadConfig(
     auth: Object.freeze({
       signInRequestsPerVisitorPerMinute: environment.CHOP_API_SIGN_IN_PER_VISITOR_PER_MINUTE,
       signInUpstreamPerMinute: environment.CHOP_API_SIGN_IN_UPSTREAM_PER_MINUTE,
+    }),
+    funds: Object.freeze({
+      solanaRpcUrl: environment.CHOP_API_SOLANA_RPC_URL,
+      transferRequestsPerVisitorPerMinute: environment.CHOP_API_TRANSFERS_PER_VISITOR_PER_MINUTE,
     }),
   });
 }

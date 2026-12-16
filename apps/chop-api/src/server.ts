@@ -1,6 +1,6 @@
 // File: apps/chop-api/src/server.ts
 // Purpose: builds the chop-api Fastify instance (logging, CORS, per-IP rate limiting, error handling, the
-// market-data cache, wallet sign-in and account routes) from a validated config. Kept separate from the process entry point so tests can
+// market-data cache, wallet sign-in, account, and deposit and withdraw routes) from a validated config. Kept separate from the process entry point so tests can
 // drive it with `inject()`, a scripted fetch and a scripted market stream, without sockets or network.
 
 import cors from "@fastify/cors";
@@ -18,8 +18,12 @@ import { SignInBudget } from "./auth/sign-in-budget.js";
 import type { ChopApiConfig } from "./config/env.js";
 import { HaltCache } from "./market-data/halt-cache.js";
 import { MarketDataService } from "./market-data/market-data-service.js";
+import { FundsService } from "./funds/funds-service.js";
+import { SolanaRpcClient, USDC_MAINNET_MINT } from "./funds/solana-rpc.js";
+import { TransferRegistry } from "./funds/transfer-registry.js";
 import { accountRoutes } from "./routes/account.js";
 import { authRoutes } from "./routes/auth.js";
+import { fundsRoutes } from "./routes/funds.js";
 import { healthRoutes } from "./routes/health.js";
 import { marketRoutes } from "./routes/markets.js";
 
@@ -71,6 +75,8 @@ function describeError(error: unknown): { statusCode: number; code: string; mess
 export interface ServerDependencies {
   /** fetch used by ImperialClient for REST calls. */
   readonly fetch: FetchImplementation;
+  /** fetch used for Solana JSON-RPC calls (deposit and withdraw); defaults to `fetch` above. */
+  readonly solanaRpcFetch?: FetchImplementation;
   /** Opens the /ws/market socket. Ignored when CHOP_API_MARKET_STREAM_ENABLED is false. */
   readonly streamConnector: MarketStreamConnector;
   /** Clock for caches, freshness and sign-in nonces; defaults to Date.now. */
@@ -232,6 +238,19 @@ export async function buildServer(
     now,
   });
   await app.register(accountRoutes, { gateway: sessionGateway });
+
+  // Deposit and withdraw (T5). Imperial calls here are signed (the user's JWT), so they count against each wallet's
+  // budget, not the server IP's; the shared client keeps one token bucket per wallet across sign-in and funds.
+  const funds = new FundsService({
+    imperial: imperialClient,
+    rpc: new SolanaRpcClient({
+      url: config.funds.solanaRpcUrl,
+      fetch: dependencies.solanaRpcFetch ?? dependencies.fetch,
+    }),
+    registry: new TransferRegistry({ now }),
+    usdcMint: USDC_MAINNET_MINT,
+  });
+  await app.register(fundsRoutes, { funds, config: config.funds });
 
   return app;
 }

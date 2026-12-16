@@ -136,3 +136,11 @@ jobs:
         run: pnpm --filter @the-chop/web e2e:sign-in
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+
+      # T5: deposit and withdraw against a fake Imperial and a fake Solana RPC sharing a ledger of test USDC. Fails if
+      # a signed transaction reaches Solana more than once, if a declined or altered signature sends anything, if
+      # Imperial's refusal text is not shown verbatim, or if the open dialog has axe violations. No network, no funds.
+      - name: Deposit and withdraw
+        run: pnpm --filter @the-chop/web e2e:funds
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

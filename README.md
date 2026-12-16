@@ -86,6 +86,11 @@ curl http://127.0.0.1:8787/health
   Wallet Standard test wallet with a non-extractable in-page key, and checks for sign-in, balances, no JWT in any
   storage or log, reload, expiry, a refused session and disconnect. `--live` uses real Imperial instead (needs
   network; a throwaway key signs in, reads empty balances and is revoked). `--screenshots <dir>` saves captures.
+- `pnpm --filter @the-chop/web e2e:funds` runs the deposit and withdraw browser test (T5): a fake Imperial and a fake
+  Solana RPC share a ledger of test USDC, and the test wallet signs real wire-format transactions. It checks a deposit
+  and a withdrawal end to end, that each transaction is sent once, blocked amounts, a declined and an altered
+  signature, Imperial's refusal text, axe on the dialog, and the phone menu. No network and no real funds.
+  chop-api reads Solana through `CHOP_API_SOLANA_RPC_URL` (default: the public mainnet endpoint).
 
 To run chop-api in production mode after building: `pnpm --filter @the-chop/chop-api start`.
 

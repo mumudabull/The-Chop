@@ -5,7 +5,8 @@
 // desktop pass of 2026-12-15, modelled on imperial.trade's header: brand at the left, the destinations as a
 // row of links, account and status at the right): Snibbu's avatar and wordmark, the five live destinations
 // (Board, Trade, Portfolio, Rewards, Transparency), Earn greyed out as coming soon, then the points pill
-// (signed in only), the DataChip and the account control. The current destination carries
+// (signed in only), the DataChip, the selected profile's balance with Deposit and Withdraw (T5, signed
+// in only) and the account control. The current destination carries
 // aria-current="page" and a pale gold pill. Below 1024px the header holds the gold PhoneTopBar instead, and
 // the destinations move to the BottomTabBar and the menu sheet.
 
@@ -20,6 +21,8 @@ import {
 } from "@/lib/navigation";
 import { SnibbuAvatar } from "@/components/art/snibbu-art";
 import { AccountControl } from "@/components/auth/account-control";
+import { AccountMenuFundsActions } from "@/components/funds/account-menu-funds-actions";
+import { HeaderFunds } from "@/components/funds/header-funds";
 import { ComingSoonNavItem } from "./coming-soon-nav-item";
 import { DataChip } from "./data-chip";
 import { PhoneTopBar } from "./phone-top-bar";
@@ -80,7 +83,13 @@ export function TopNav() {
               only and Rewards in the row stays the way to the points. */}
           <PointsPill className="hidden 2xl:inline-flex" />
           <DataChip variant="bar" />
-          <AccountControl placement="top-bar" className="flex" connectButtonVariant="contrast" />
+          <HeaderFunds placement="top-bar" className="hidden xl:flex" />
+          <AccountControl
+            placement="top-bar"
+            className="flex shrink-0 whitespace-nowrap"
+            connectButtonVariant="contrast"
+            menuActions={(closeMenu) => <AccountMenuFundsActions closeMenu={closeMenu} />}
+          />
         </div>
       </div>
     </header>

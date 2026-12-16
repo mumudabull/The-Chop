@@ -15,12 +15,12 @@
 // CHOP_CHROMIUM_EXECUTABLE_PATH to use a preinstalled Chromium. Behind an HTTP proxy, live mode needs
 // NODE_USE_ENV_PROXY=1 so chop-api's fetch uses it.
 
-import { spawn } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { FAKE_SEASON_POINTS, startFakeImperial } from "./e2e-support/fake-imperial-auth-server.mjs";
+import { startProcess, stopProcess, waitForUrl } from "./e2e-support/e2e-processes.mjs";
 
 const scriptsDirectory = path.dirname(fileURLToPath(import.meta.url));
 const webAppDirectory = path.resolve(scriptsDirectory, "..");
@@ -33,7 +33,6 @@ const fakeImperialPort = Number(process.env["CHOP_E2E_IMPERIAL_PORT"] ?? "8798")
 const webOrigin = `http://127.0.0.1:${String(webPort)}`;
 const apiOrigin = `http://127.0.0.1:${String(apiPort)}`;
 
-const SERVER_READY_TIMEOUT_MS = 180_000;
 /** Matches SESSION_EXPIRY_MARGIN_MILLISECONDS in src/lib/session/session-store.ts. */
 const SESSION_EXPIRY_MARGIN_SECONDS = 60;
 /** Any compact JWT, to catch a token other than the one the test knows about. */
@@ -53,51 +52,6 @@ function readScreenshotDirectory() {
 
 function writeLine(text) {
   process.stdout.write(`${text}\n`);
-}
-
-/** Starts a long-running process in its own group and keeps everything it prints. */
-function startProcess(command, commandArguments, options) {
-  const child = spawn(command, commandArguments, {
-    ...options,
-    detached: true,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  let output = "";
-  child.stdout.on("data", (chunk) => {
-    output += String(chunk);
-  });
-  child.stderr.on("data", (chunk) => {
-    output += String(chunk);
-  });
-  return { child, readOutput: () => output };
-}
-
-function stopProcess(child) {
-  if (child.pid !== undefined && child.exitCode === null) {
-    try {
-      process.kill(-child.pid, "SIGTERM");
-    } catch {
-      // The process group already exited.
-    }
-  }
-}
-
-async function waitForUrl(url, readOutput, label) {
-  const deadline = Date.now() + SERVER_READY_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(url);
-      if (response.status === 200) {
-        return;
-      }
-    } catch {
-      // Not listening yet.
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 500);
-    });
-  }
-  throw new Error(`${label} did not answer 200 at ${url} in time.\n${readOutput()}`);
 }
 
 /** Everything the page could have persisted, gathered inside the browser. */

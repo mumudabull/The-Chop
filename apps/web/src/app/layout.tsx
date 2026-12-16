@@ -1,7 +1,8 @@
 // File: apps/web/src/app/layout.tsx
 // Purpose: root App Router layout: global styles, self-hosted Inter and Nunito fonts (Nunito is the gold
 // phone shell's face below 1024px), page metadata, the AuthProvider that
-// owns wallet sign-in for every page, and the AppShell (top bar, footer, phone tab bar and the DataChip's
+// owns wallet sign-in for every page, the FundsProvider that owns deposit and withdraw (T5: header balance,
+// DepositWithdrawDialog and the transfer runner), and the AppShell (top bar, footer, phone tab bar and the DataChip's
 // health poller) around every route.
 
 import "@fontsource-variable/inter";
@@ -11,6 +12,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { FundsProvider } from "@/components/funds/funds-provider";
 import { AppShell } from "@/components/shell/app-shell";
 
 export const metadata: Metadata = {
@@ -35,7 +37,9 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html lang="en">
       <body>
         <AuthProvider>
-          <AppShell>{children}</AppShell>
+          <FundsProvider>
+            <AppShell>{children}</AppShell>
+          </FundsProvider>
         </AuthProvider>
       </body>
     </html>

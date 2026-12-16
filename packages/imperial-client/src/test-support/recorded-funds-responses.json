@@ -1,0 +1,135 @@
+{
+  "//": "File: packages/imperial-client/src/test-support/recorded-funds-responses.json. Purpose: real Imperial answers recorded 2026-12-13 for a throwaway, never-funded test wallet signed in with a fresh keypair (its JWT was revoked right after): GET /armada/margin (cross account, owner session), GET /passthrough/users/{wallet}/profiles, and POST /deposit/build-tx refusals for a deposit and a withdrawal larger than the balance, a zero amount and an invalid profile index. Used by validator and chop-api tests.",
+  "wallet": "754vWSdrsLaGZujkHjsgdSEi6SjZ4Rd59n8CGcChwwUG",
+  "margin": {
+    "status": 200,
+    "body": {
+      "primeBound": false,
+      "collateralUsd": 0,
+      "debtUsd": 0,
+      "initialMarginUsd": 0,
+      "entryInitialMarginUsd": 0,
+      "effectiveCollateralUsd": 0,
+      "maintenanceMarginUsd": 0,
+      "maintenanceMarginBps": null,
+      "liquidationPending": false,
+      "liquidationThresholdMinUsd": 0,
+      "liquidationThresholdMaxUsd": 0,
+      "openPositions": 0,
+      "retainsCollateral": false,
+      "freeCollateralUsd": 0,
+      "withdrawableNowUsd": 0,
+      "withdrawableTotalUsd": 0,
+      "restingReserveUsd": 0,
+      "heldProfitUsd": null,
+      "profitAvailableAt": null,
+      "profitFullyAvailableAt": null,
+      "depositBasisUsd": null,
+      "profitCapRoomUsd": null,
+      "profitCapLimited": null,
+      "arrivingEtaSecs": null,
+      "drawableUsd": 0,
+      "spendableForOpensUsd": 0,
+      "lienUsd": 0,
+      "lienPricedAt": null,
+      "lienClearableAt": null,
+      "crossLegs": [],
+      "freeForOpensUsd": 0,
+      "freeForOpensBasis": "cashOnly",
+      "withdrawalBufferUsd": 0,
+      "crossRules": {
+        "lossAware": false,
+        "restingHold": false,
+        "leverageBinding": true,
+        "wholeCash": false
+      },
+      "crossLeverageSettingsRead": true,
+      "crossLeverages": []
+    }
+  },
+  "profiles": {
+    "status": 200,
+    "body": {
+      "profiles": [
+        {
+          "profileIndex": 0,
+          "profilePda": "G9KbZiGJeHNbrpxSKy1hNYP5ev9DaRqXtvnMDCVvcyXc",
+          "excludedVenues": [],
+          "marginMode": "isolated",
+          "positionMode": "one_way"
+        },
+        {
+          "profileIndex": 1,
+          "profilePda": "7PEVm6axZmp9Nb574uSZ3Ei1y6ovef5bK2tSukkqBy26",
+          "excludedVenues": [],
+          "marginMode": "isolated",
+          "positionMode": "one_way"
+        },
+        {
+          "profileIndex": 2,
+          "profilePda": "FvJ3nTiSDw1H93syCPmUCTcBDWZpEcCwqUWFZwj4kqss",
+          "excludedVenues": [],
+          "marginMode": "isolated",
+          "positionMode": "one_way"
+        },
+        {
+          "profileIndex": 3,
+          "profilePda": "9kig1AjsdQohwRZ6bPeHCXCm4zU8tZbzoFfikSwv2iDt",
+          "excludedVenues": [],
+          "marginMode": "isolated",
+          "positionMode": "one_way"
+        },
+        {
+          "profileIndex": 4,
+          "profilePda": "YifVzpCGKrPJ3raYNYZSnD3fQgejg9KBLegf7WyCNXP",
+          "excludedVenues": [],
+          "marginMode": "isolated",
+          "positionMode": "one_way"
+        },
+        {
+          "profileIndex": 5,
+          "profilePda": "8u5GfwnCua3rXiUFNM5yGavcWBh4HCShAYuCoBnKJnNB",
+          "excludedVenues": [],
+          "marginMode": "isolated",
+          "positionMode": "one_way"
+        }
+      ],
+      "betaVenues": ["armada"],
+      "armadaParticipant": false
+    }
+  },
+  "depositExceedsBalance": {
+    "status": 400,
+    "body": {
+      "error": "Your wallet holds less USDC than this deposit.",
+      "errorCode": "TransferExceedsBalance",
+      "errorDetails": {
+        "code": "TransferExceedsBalance",
+        "message": "Your wallet holds less USDC than this deposit."
+      }
+    }
+  },
+  "withdrawExceedsBalance": {
+    "status": 400,
+    "body": {
+      "error": "This profile holds less USDC than this withdrawal. On a Cross account, send this request with your session token to have the amount moved out of Cross margin first, or move it yourself (POST /mobile/orders/collateral, remove).",
+      "errorCode": "TransferExceedsBalance",
+      "errorDetails": {
+        "code": "TransferExceedsBalance",
+        "message": "This profile holds less USDC than this withdrawal. On a Cross account, send this request with your session token to have the amount moved out of Cross margin first, or move it yourself (POST /mobile/orders/collateral, remove)."
+      }
+    }
+  },
+  "zeroAmount": {
+    "status": 400,
+    "body": {
+      "error": "Amount must be greater than zero"
+    }
+  },
+  "invalidProfile": {
+    "status": 400,
+    "body": {
+      "error": "Invalid profile index"
+    }
+  }
+}

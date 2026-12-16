@@ -12,7 +12,7 @@ import { Button, type ButtonVariant } from "@/components/ui/button";
 import { CONNECT_COPY, SESSION_COPY } from "@/lib/interface-copy";
 import { useAccountBalances } from "@/lib/session/use-account-balances";
 import { joinClassNames } from "@/lib/class-names";
-import { AccountMenu, type AccountMenuLink } from "./account-menu";
+import { AccountMenu, type AccountMenuLink, type AccountMenuProps } from "./account-menu";
 import { useAuth } from "./auth-provider";
 
 /** Where the control is rendered: the right end of the desktop top bar, or the phone menu sheet (U1). */
@@ -35,10 +35,13 @@ export interface AccountControlProps {
    * vanish into the gold; everywhere else the default gold primary is used.
    */
   readonly connectButtonVariant?: ButtonVariant;
+  /** Actions for the account menu panel (the top bar passes Deposit and Withdraw, T5). */
+  readonly menuActions?: AccountMenuProps["actions"];
 }
 
 interface AccountControlContentProps {
   readonly menuLinks?: readonly AccountMenuLink[];
+  readonly menuActions?: AccountMenuProps["actions"];
   readonly onBeforeAction?: () => void;
   readonly connectButtonVariant: ButtonVariant;
 }
@@ -47,6 +50,7 @@ export function AccountControl({
   placement = "top-bar",
   className,
   menuLinks,
+  menuActions,
   onBeforeAction,
   connectButtonVariant = "primary",
 }: AccountControlProps) {
@@ -55,6 +59,7 @@ export function AccountControl({
       <AccountControlContent
         connectButtonVariant={connectButtonVariant}
         {...(menuLinks === undefined ? {} : { menuLinks })}
+        {...(menuActions === undefined ? {} : { menuActions })}
         {...(onBeforeAction === undefined ? {} : { onBeforeAction })}
       />
     </div>
@@ -63,6 +68,7 @@ export function AccountControl({
 
 function AccountControlContent({
   menuLinks,
+  menuActions,
   onBeforeAction,
   connectButtonVariant,
 }: AccountControlContentProps) {
@@ -121,6 +127,7 @@ function AccountControlContent({
             signOut();
           }}
           {...(menuLinks === undefined ? {} : { links: menuLinks })}
+          {...(menuActions === undefined ? {} : { actions: menuActions })}
         />
       );
   }

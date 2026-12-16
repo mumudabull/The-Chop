@@ -3,7 +3,8 @@
 // File: apps/web/src/components/shell/phone-menu.tsx
 // Purpose: menu button and bottom sheet for layouts under 1024px wide (passdown 2.2: "Transparency lives in
 // the account/menu sheet" on phones). Lists the destinations that are not bottom tabs and holds the account
-// control from wallet sign-in (T4) and the DataChip as a line. Built on the U0 BottomSheet, so focus is
+// control from wallet sign-in (T4), the profile balance with Deposit and Withdraw when signed in (T5), and the
+// DataChip as a line. Built on the U0 BottomSheet, so focus is
 // trapped while open, Escape closes it and focus returns to the menu button. Following a link closes the
 // sheet. The trigger is the gold phone bar's 44px white menu pill (design brief section 2, MenuPill). Earn
 // is listed last, greyed out as coming soon, the same as in the desktop bar.
@@ -13,6 +14,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { AccountControl } from "@/components/auth/account-control";
+import { HeaderFunds } from "@/components/funds/header-funds";
 import { BottomSheet } from "@/components/ui/dialog";
 import { joinClassNames } from "@/lib/class-names";
 import { SHELL_COPY } from "@/lib/interface-copy";
@@ -53,6 +55,13 @@ export function PhoneMenu({ className }: PhoneMenuProps) {
             placement="phone-menu"
             className="flex"
             onBeforeAction={() => {
+              setIsOpen(false);
+            }}
+          />
+          <HeaderFunds
+            placement="phone-menu"
+            className="flex border-b pb-4"
+            onBeforeOpen={() => {
               setIsOpen(false);
             }}
           />

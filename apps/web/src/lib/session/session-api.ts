@@ -5,7 +5,11 @@
 // session rejected in the memory store, which opens the re-sign sheet. Responses are validated before use.
 
 import { z } from "zod";
-import { requestChopApi, type ChopApiResult } from "../chop-api/chop-api-request";
+import {
+  requestChopApi,
+  type ChopApiFailure,
+  type ChopApiResult,
+} from "../chop-api/chop-api-request";
 import { sessionStore, type SessionAuthorization } from "./session-store";
 
 const signInResponseSchema = z.object({
@@ -56,6 +60,21 @@ const SESSION_ENDED_CODES: ReadonlySet<string> = new Set([
   "SESSION_WALLET_MISMATCH",
   "MISSING_SESSION",
 ]);
+
+/** True when a signed chop-api call failed because the session is over (the re-sign sheet should open). */
+export function isSessionEndedFailure(failure: ChopApiFailure): boolean {
+  return failure.status === 401 && SESSION_ENDED_CODES.has(failure.code);
+}
+
+/**
+ * Marks the session rejected in the memory store when a signed call's failure means it is over, which opens the
+ * re-sign sheet. Every signed read and write in the app goes through this after its request.
+ */
+export function noteSessionResult<Data>(result: ChopApiResult<Data>, wallet: string): void {
+  if (!result.ok && isSessionEndedFailure(result.failure)) {
+    sessionStore.markRejected(wallet);
+  }
+}
 
 /**
  * Exchanges a signed message for a session and stores it in memory. On success the JWT goes straight into the
@@ -126,9 +145,7 @@ export async function readAccountBalances(
     responseSchema: balancesResponseSchema,
     ...(signal === undefined ? {} : { signal }),
   });
-  if (!result.ok && result.failure.status === 401 && SESSION_ENDED_CODES.has(result.failure.code)) {
-    sessionStore.markRejected(authorization.wallet);
-  }
+  noteSessionResult(result, authorization.wallet);
   return result;
 }
 
