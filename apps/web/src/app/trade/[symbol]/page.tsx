@@ -1,13 +1,14 @@
 // File: apps/web/src/app/trade/[symbol]/page.tsx
 // Purpose: /trade/[symbol] route. The trade terminal (chart, order ticket, positions) is built in T6, T7 and
 // T10; until then this is a placeholder that names the market and carries the leverage risk line required
-// on trade screens. Symbols are checked for shape only (chop-api's pattern) and upper-cased; whether the
-// market is listed is checked once market data is wired into this screen (U2 and T10). Below 1024px the
-// gold phone header (back pill, symbol, regime badge and CHOP grade from the Board's snapshot) replaces the
-// title row.
+// on trade screens, under the MarketChip strip (U2). Symbols are checked for shape here (chop-api's pattern) and
+// upper-cased; the strip tells the visitor when Imperial does not list the symbol once the market list has loaded.
+// Below 1024px the gold phone header (back pill, symbol, regime badge and CHOP grade from the Board's snapshot)
+// replaces the title row.
 
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { MarketStrip } from "@/components/markets/market-strip";
 import { RoutePlaceholder } from "@/components/page-frame";
 import { PhoneTradeHeader } from "@/components/phone/phone-trade-header";
 import { RiskLine } from "@/components/ui/compliance-lines";
@@ -62,12 +63,15 @@ export default async function TradePage({ params }: TradePageProps) {
       ) ?? null)
     : null;
   return (
-    <RoutePlaceholder
-      title={symbol}
-      description={PLACEHOLDER_COPY.tradeDescription(symbol)}
-      phoneHeader={<PhoneTradeHeader symbol={symbol} chopResult={chopResult} />}
-    >
-      <RiskLine />
-    </RoutePlaceholder>
+    <>
+      <MarketStrip currentSymbol={symbol} />
+      <RoutePlaceholder
+        title={symbol}
+        description={PLACEHOLDER_COPY.tradeDescription(symbol)}
+        phoneHeader={<PhoneTradeHeader symbol={symbol} chopResult={chopResult} />}
+      >
+        <RiskLine />
+      </RoutePlaceholder>
+    </>
   );
 }

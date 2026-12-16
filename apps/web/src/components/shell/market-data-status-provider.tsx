@@ -118,6 +118,18 @@ function useHealthPoller(): HealthPoller {
   return healthPoller;
 }
 
+/**
+ * The shared once-a-second monotonic clock (performance.now), for countdowns and ages elsewhere on the page, such as
+ * the market list's "retrying in Ns". Returns 0 during server rendering.
+ */
+export function useMonotonicDisplayClock(): number {
+  return useSyncExternalStore(
+    displayClock.subscribe,
+    displayClock.getSnapshot,
+    displayClock.getServerSnapshot,
+  );
+}
+
 /** The current DataChip view, refreshed on every poll and once a second for ages and countdowns. */
 export function useDataChipView(): DataChipView {
   const healthPoller = useHealthPoller();

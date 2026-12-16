@@ -1,15 +1,17 @@
 // File: apps/web/src/app/page.tsx
 // Purpose: the Board route (/), the default landing page (passdown 2.2). Leads with the CHOP Index: the
 // headline and basket grades and each tracked market's A to D CHOP grade, computed on the server from
-// daily candles and refreshed every 15 minutes (T8 grading). Below that it explains the regime labels and
-// states plainly that trading is not available yet. Snibbu art (beach lounger, Study Sidewards) frames the
-// explanatory sections; the grade table itself carries none. Live prices, funding and the All markets tab join the
-// Board in T9 / U2. Below 1024px the gold phone layout (PhoneBoard: Connect or CHOP Index card, CRAB SEASON
-// promo, Markets list) replaces the hero and the CHOP Index section; the regime explainer and the trading
-// notice are shared by both layouts.
+// daily candles and refreshed every 15 minutes (T8 grading). Below that it explains the regime labels, states
+// plainly that trading is not available yet, and lists every Imperial market with live prices (the All markets
+// list, U2, loaded in the browser from chop-api). Snibbu art (beach lounger, Study Sidewards) frames the
+// explanatory sections; the grade table and the market list carry none. Below 1024px the gold phone layout
+// (PhoneBoard: Connect or CHOP Index card, CRAB SEASON promo, CHOP Index Markets list) replaces the hero and the
+// CHOP Index section; the regime explainer, the trading notice and the All markets list are shared by both
+// layouts.
 
 import { SnibbuArtFigure } from "@/components/art/snibbu-art";
 import { ChopIndexSection } from "@/components/chop-index/chop-index-section";
+import { AllMarketsSection } from "@/components/markets/all-markets-section";
 import { PageContainer } from "@/components/page-frame";
 import { PhoneBoard } from "@/components/phone/phone-board";
 import { RegimeLegend } from "@/components/regime-legend";
@@ -24,7 +26,7 @@ export const revalidate = 900;
 export default async function HomePage() {
   const chopIndexSnapshot = await loadChopIndexForPage();
   return (
-    <PageContainer>
+    <PageContainer width="wide">
       <PhoneBoard snapshot={chopIndexSnapshot} />
 
       <section className="hidden items-center gap-6 lg:grid lg:grid-cols-[1fr_18rem]">
@@ -75,10 +77,12 @@ export default async function HomePage() {
       <section className="rounded-card border bg-surface p-4 text-body">
         <p className="font-semibold">Trading is not live yet</p>
         <p className="text-ink-muted">
-          The order ticket is still being built. Nothing on this page connects a wallet or places
-          orders.
+          The order ticket is still being built. You can browse every market below; nothing on this
+          page connects a wallet or places orders.
         </p>
       </section>
+
+      <AllMarketsSection />
     </PageContainer>
   );
 }

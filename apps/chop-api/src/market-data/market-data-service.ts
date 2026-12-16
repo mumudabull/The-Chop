@@ -21,6 +21,7 @@ import {
   type MarketDataState,
   type PriceSource,
 } from "./data-status.js";
+import { describeMarket, isInMarketDirectory, type MarketCategory } from "./market-directory.js";
 
 /** The part of ImperialClient this service uses, so tests can drive it with a scripted fetch. */
 export interface MarketListSource {
@@ -65,6 +66,13 @@ export interface MarketDataServiceOptions {
 export interface MarketView {
   readonly symbol: string;
   readonly marketId: number;
+  /**
+   * Asset category from chop-api's maintained market directory (Imperial publishes none), or null for a symbol the
+   * directory does not list yet. Clients show null as "Other", never as a guessed category.
+   */
+  readonly category: MarketCategory | null;
+  /** Plain-language name from the market directory, for example "Gold" for XAU; null when only the symbol is shown. */
+  readonly displayName: string | null;
   readonly markPrice: number | null;
   readonly dailyPriceChangePercent: number | null;
   /** Top of Imperial's book. Null when the price came from REST or Imperial holds no book for that side. */
@@ -168,6 +176,8 @@ export class MarketDataService {
    * most one early refresh rather than one every few seconds.
    */
   private readonly unlistedStreamSymbols = new Set<string>();
+  /** Listed symbols the market directory does not describe, each logged once so the directory can be extended. */
+  private readonly symbolsMissingFromDirectory = new Set<string>();
 
   private readonly streamPrices = new Map<string, StreamPrice>();
   private newestStreamObservedAt: number | null = null;
@@ -340,9 +350,12 @@ export class MarketDataService {
       };
     }
 
+    const description = describeMarket(listing.symbol);
     return {
       symbol: listing.symbol,
       marketId: listing.marketId,
+      category: description.category,
+      displayName: description.displayName,
       ...price,
       fundingRateHourlyPercent: listing.imperialFundingRate1hPct,
       referenceFundingRateHourlyPercent: listing.fundingRate1hPct,
@@ -556,6 +569,7 @@ export class MarketDataService {
     this.catalogObservedAt = marketListObservedAt(response.headers, fetchedAt);
     this.catalogFetchedAt = fetchedAt;
     this.rateLimitedUntil = null;
+    this.reportSymbolsMissingFromDirectory(markets);
 
     // Log rejected entries when the set changes, not on every 2 s fallback poll.
     const signature = rejectedEntries.map((entry) => entry.symbol ?? "?").join(",");
@@ -572,6 +586,29 @@ export class MarketDataService {
       }
     }
     this.bumpVersion();
+  }
+
+  /**
+   * Logs listed markets that chop-api's market directory has no category for, once per symbol per process. They are
+   * still served (category null), so a new Imperial listing is tradable before the directory catches up.
+   */
+  private reportSymbolsMissingFromDirectory(markets: readonly ArmadaMarketListing[]): void {
+    const newlyMissing: string[] = [];
+    for (const market of markets) {
+      if (
+        !isInMarketDirectory(market.symbol) &&
+        !this.symbolsMissingFromDirectory.has(market.symbol)
+      ) {
+        this.symbolsMissingFromDirectory.add(market.symbol);
+        newlyMissing.push(market.symbol);
+      }
+    }
+    if (newlyMissing.length > 0) {
+      this.logger.info(
+        { symbols: newlyMissing, count: newlyMissing.length },
+        "listed markets without a category in the market directory; they are served with category null",
+      );
+    }
   }
 
   private handleRefreshFailure(refreshError: unknown): number {
